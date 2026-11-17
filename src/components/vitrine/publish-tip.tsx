@@ -39,7 +39,7 @@ export function PublishTip() {
           document.cookie = `${PUBLISH_TIP_COOKIE}=0; path=/; max-age=31536000; samesite=lax`;
           setHidden(true);
         }}
-        className="absolute top-3 right-3 rounded-lg p-1.5 hover:bg-[#f8e6b4] sm:top-3.5 sm:right-3.5"
+        className="absolute top-3 right-3 rounded-lg p-1.5 hover:bg-ipe-soft-hover sm:top-3.5 sm:right-3.5"
       >
         <X aria-hidden className="size-5" />
       </button>

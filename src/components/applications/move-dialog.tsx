@@ -170,7 +170,7 @@ export function MoveDialog({
                       setErrors((e) => withoutFieldError(e, "toStatus"));
                     }}
                   >
-                    <SelectTrigger {...p} className="w-full bg-white">
+                    <SelectTrigger {...p} className="w-full bg-surface">
                       <SelectValue placeholder="Escolha a etapa" />
                     </SelectTrigger>
                     <SelectContent>

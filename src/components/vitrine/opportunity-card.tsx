@@ -100,7 +100,7 @@ export function OpportunityCard({
         <h3 className="font-heading text-[1.14rem] leading-tight font-bold [overflow-wrap:anywhere] text-ink sm:text-[1.32rem]">
           <Link
             href={`/processo/${card.slug}`}
-            className="decoration-2 underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ink"
+            className="decoration-2 underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus"
           >
             <Highlighted text={card.title} q={q} />
           </Link>
@@ -109,7 +109,7 @@ export function OpportunityCard({
           <Highlighted text={card.projectName} q={q} />
           {card.verified && (
             <>
-              <BadgeCheck aria-hidden className="ml-1 inline size-[17px] align-[-3px] text-[#2350b5]" />
+              <BadgeCheck aria-hidden className="ml-1 inline size-[17px] align-[-3px] text-verified" />
               <span className="sr-only"> (verificado)</span>
             </>
           )}{" "}
@@ -170,7 +170,7 @@ export function OpportunityCard({
           </ul>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-[#f0ebe2] pt-3.5">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-line-soft pt-3.5">
           <When card={card} />
           <span className="inline-flex items-center gap-1.5 text-[0.93rem] text-ink-3">
             {card.internalSelectionEnabled ? (

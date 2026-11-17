@@ -29,14 +29,14 @@ export function SituationTabs({ params, counts }: { params: VitrineParams; count
             aria-current={active ? "page" : undefined}
             className={cn(
               "inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-[10px] px-3.5 font-semibold whitespace-nowrap transition-colors duration-150",
-              active ? "bg-ipe text-ink" : "hover:bg-fact",
+              active ? "bg-ipe text-on-ipe" : "hover:bg-fact",
             )}
           >
             {t.label}
             <span
               className={cn(
                 "min-w-[26px] rounded-[7px] px-1.5 text-center text-[0.82rem] font-bold tabular-nums",
-                active ? "bg-ink text-white" : "bg-[#ece7dd] text-ink",
+                active ? "bg-ink text-surface" : "bg-chip text-ink",
               )}
             >
               {t.count}

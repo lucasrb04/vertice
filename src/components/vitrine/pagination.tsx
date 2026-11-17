@@ -48,7 +48,9 @@ export function Pagination({ params, page, pageCount }: { params: VitrineParams;
             aria-label={`Página ${n}`}
             className={cn(
               linkClass,
-              n === page ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-line-strong",
+              n === page
+                ? "border-ink bg-ink text-surface"
+                : "border-line bg-surface text-ink hover:border-line-strong",
             )}
           >
             {n}

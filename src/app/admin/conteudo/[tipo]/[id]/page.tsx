@@ -31,7 +31,7 @@ export default async function ConteudoModeradoPage({ params }: { params: Promise
       </p>
 
       {content.hidden ? (
-        <div className="mt-6 rounded-lg border border-stone-300 bg-white px-4 py-3 text-sm">
+        <div className="mt-6 rounded-lg border border-stone-300 bg-surface px-4 py-3 text-sm">
           <p className="font-medium text-stone-900">Oculto pela moderação</p>
           {content.hiddenReason && (
             <p className="mt-1 [overflow-wrap:anywhere] text-stone-700">{content.hiddenReason}</p>

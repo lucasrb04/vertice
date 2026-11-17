@@ -69,7 +69,7 @@ export function ProjectFields({
       <Field label="Categoria" errors={errorsFor(errors, "category")} className="sm:col-span-3">
         {(p) => (
           <Select value={values.category} onValueChange={(v) => set("category")(v as ProjectCategory)}>
-            <SelectTrigger {...p} className="w-full bg-white">
+            <SelectTrigger {...p} className="w-full bg-surface">
               <SelectValue placeholder="Escolha a categoria" />
             </SelectTrigger>
             <SelectContent>

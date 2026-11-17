@@ -39,13 +39,13 @@ function StepIndicator({ step }: { step: 1 | 2 }) {
       aria-current={n === step ? "step" : undefined}
       className={cn(
         "flex items-center gap-2.5 rounded-xl px-3.5 py-2 font-semibold",
-        n === step ? "bg-ipe text-ink" : "text-ink-2",
+        n === step ? "bg-ipe text-on-ipe" : "text-ink-2",
       )}
     >
       <span
         className={cn(
           "grid size-6 place-items-center rounded-full text-sm tabular-nums",
-          n === step ? "bg-ink text-white" : "bg-fact text-ink-2",
+          n === step ? "bg-ink text-surface" : "bg-fact text-ink-2",
         )}
       >
         {n}

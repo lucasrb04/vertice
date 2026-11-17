@@ -136,7 +136,7 @@ export default async function ProcessoPage({ params }: Props) {
                 {project.name}
               </Link>
               {project.verified && (
-                <span className="ml-1.5 inline-flex items-center gap-1 align-[-2px] text-sm font-medium text-[#2350b5]">
+                <span className="ml-1.5 inline-flex items-center gap-1 align-[-2px] text-sm font-medium text-verified">
                   <BadgeCheck aria-hidden className="size-4" />
                   Verificado
                 </span>

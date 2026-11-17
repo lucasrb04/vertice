@@ -109,7 +109,7 @@ export function ReportDialog({ targetType, targetId }: { targetType: ModerationT
             <Field label="Motivo" errors={errorsFor(errors, "reasonCode")}>
               {(p) => (
                 <Select value={reasonCode} onValueChange={(v) => setReasonCode(v as ReportReason)}>
-                  <SelectTrigger {...p} className="w-full bg-white">
+                  <SelectTrigger {...p} className="w-full bg-surface">
                     <SelectValue placeholder="Escolha o motivo" />
                   </SelectTrigger>
                   <SelectContent>

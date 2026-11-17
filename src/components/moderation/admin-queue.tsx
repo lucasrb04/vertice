@@ -140,7 +140,7 @@ export function AdminQueue({ queue, query, results }: { queue: QueueItem[]; quer
             />
             <button
               type="submit"
-              className="h-11 rounded-[11px] border border-ipe bg-ipe px-4 font-bold text-ink hover:bg-ipe-hover"
+              className="h-11 rounded-[11px] border border-ipe bg-ipe px-4 font-bold text-on-ipe hover:bg-ipe-hover"
             >
               Buscar
             </button>

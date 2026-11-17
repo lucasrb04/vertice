@@ -2,15 +2,18 @@ import { projectInitials } from "@/lib/projects/initials";
 import type { ProjectCategory } from "@/lib/projects/labels";
 import { cn } from "@/lib/utils";
 
-/** Cor de cada categoria: é o que faz os cards deixarem de parecer iguais (spec "Cor por categoria"). */
+/**
+ * Cor de cada categoria: é o que faz os cards deixarem de parecer iguais (spec "Cor por categoria"). Os valores
+ * ficam no globals.css, que troca a paleta no alto contraste (D53).
+ */
 export const CATEGORY_COLORS: Record<ProjectCategory, { bg: string; ink: string }> = {
-  SCIENTIFIC_INIT: { bg: "#dde8fb", ink: "#1d3f8f" },
-  EXTENSION: { bg: "#dcefdf", ink: "#1e5a33" },
-  SPECIAL_PROJECT: { bg: "#fde3cf", ink: "#8a3a05" },
-  PET: { bg: "#ebe1fa", ink: "#4f2a8f" },
-  JUNIOR_ENTERPRISE: { bg: "#d6f0ee", ink: "#0f5b56" },
-  LAB_GROUP: { bg: "#fbdfe3", ink: "#8c2236" },
-  OTHER: { bg: "#eee9df", ink: "#5a5348" },
+  SCIENTIFIC_INIT: { bg: "var(--cat-sci-bg)", ink: "var(--cat-sci-ink)" },
+  EXTENSION: { bg: "var(--cat-ext-bg)", ink: "var(--cat-ext-ink)" },
+  SPECIAL_PROJECT: { bg: "var(--cat-special-bg)", ink: "var(--cat-special-ink)" },
+  PET: { bg: "var(--cat-pet-bg)", ink: "var(--cat-pet-ink)" },
+  JUNIOR_ENTERPRISE: { bg: "var(--cat-junior-bg)", ink: "var(--cat-junior-ink)" },
+  LAB_GROUP: { bg: "var(--cat-lab-bg)", ink: "var(--cat-lab-ink)" },
+  OTHER: { bg: "var(--cat-other-bg)", ink: "var(--cat-other-ink)" },
 };
 
 const SIZES = {
@@ -40,7 +43,9 @@ export function ProjectTile({
       aria-hidden="true"
       style={{ backgroundColor: bg, color: ink }}
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden px-1 text-center font-heading leading-none font-extrabold tracking-[-0.01em] break-all",
+        // Contorno por sombra interna, que não rouba espaço da sigla: transparente no modo normal, na cor da sigla
+        // no alto contraste, em que o quadrado fica sem fundo.
+        "grid shrink-0 place-items-center overflow-hidden px-1 text-center shadow-[inset_0_0_0_2px_var(--tile-edge)] font-heading leading-none font-extrabold tracking-[-0.01em] break-all",
         SIZES[size],
         // Siglas compridas (até 20 caracteres) encolhem para caber no quadrado.
         label.length > 4 && "text-[0.62rem] sm:text-[0.7rem]",

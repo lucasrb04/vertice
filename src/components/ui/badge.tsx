@@ -8,11 +8,11 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ipe text-ink [a]:hover:bg-ipe-hover",
+        default: "bg-ipe text-on-ipe [a]:hover:bg-ipe-hover",
         secondary:
           "bg-fact text-ink [a]:hover:bg-line",
         destructive:
-          "bg-danger-soft text-danger-ink [a]:hover:bg-[#fbdcd8]",
+          "bg-danger-soft text-danger-ink [a]:hover:bg-danger-soft-hover",
         outline:
           "border-line bg-surface text-ink-2 [a]:hover:border-line-strong",
         ghost:

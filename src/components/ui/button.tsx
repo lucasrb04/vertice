@@ -4,18 +4,18 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[11px] border border-transparent bg-clip-padding text-[0.95rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 ease-out outline-none select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[11px] border border-transparent bg-clip-padding text-[0.95rem] font-bold whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 ease-out outline-none select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
   {
     variants: {
       variant: {
-        default: "border-ipe bg-ipe text-ink hover:border-ipe-hover hover:bg-ipe-hover",
+        default: "border-ipe bg-ipe text-on-ipe hover:border-ipe-hover hover:bg-ipe-hover",
         outline:
           "border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2 aria-expanded:border-line-strong aria-expanded:bg-surface-2",
-        ink: "border-ink bg-ink text-white hover:bg-stone-800",
-        secondary: "bg-fact text-ink hover:bg-line aria-expanded:bg-line",
+        ink: "border-ink bg-ink text-surface hover:bg-stone-800",
+        secondary: "bg-fact text-ink hover:bg-line aria-expanded:bg-line contrast-more:border-line",
         ghost: "text-ink hover:bg-fact aria-expanded:bg-fact",
         destructive:
-          "border-danger-ink/25 bg-danger-soft text-danger-ink hover:border-danger-ink/45 hover:bg-[#fbdcd8]",
+          "border-danger-ink/25 bg-danger-soft text-danger-ink hover:border-danger-ink/45 hover:bg-danger-soft-hover",
         link: "h-auto! px-0! font-semibold text-ink underline underline-offset-4 hover:decoration-2",
       },
       size: {

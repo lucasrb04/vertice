@@ -84,7 +84,7 @@ export default async function ProjetoPage({ params }: Props) {
               {CATEGORY_LABELS[project.category]}
               {project.acronym && <span>· {project.acronym}</span>}
               {project.verified && (
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-[#2350b5]">
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-verified">
                   <BadgeCheck aria-hidden className="size-4" />
                   Verificado
                 </span>

@@ -94,7 +94,7 @@ function Group({
         <Icon aria-hidden className="size-[18px]" />
         {title}
         {count > 0 && (
-          <span className="min-w-[22px] rounded-[7px] bg-ipe px-1.5 text-center text-[0.8rem] tabular-nums">
+          <span className="min-w-[22px] rounded-[7px] bg-ipe px-1.5 text-on-ipe text-center text-[0.8rem] tabular-nums">
             {count}
             <span className="sr-only"> marcados</span>
           </span>
@@ -212,7 +212,7 @@ export function Filters({
                   defaultChecked={(params.scholarship ?? "") === o.value}
                   className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
                 />
-                <span className="grid min-h-10 place-items-center rounded-[10px] border border-line bg-surface px-1 text-[0.9rem] font-semibold whitespace-nowrap peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
+                <span className="grid min-h-10 place-items-center rounded-[10px] border border-line bg-surface px-1 text-[0.9rem] font-semibold whitespace-nowrap peer-checked:border-ink peer-checked:bg-ink peer-checked:text-surface peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
                   {o.label}
                 </span>
               </label>
@@ -257,7 +257,7 @@ export function Filters({
                     defaultChecked={params.tags.includes(t.slug)}
                     className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
                   />
-                  <span className="block max-w-full truncate rounded-full border border-line bg-surface px-3 py-1 text-[0.9rem] font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
+                  <span className="block max-w-full truncate rounded-full border border-line bg-surface px-3 py-1 text-[0.9rem] font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:text-surface peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
                     {t.name}
                   </span>
                 </label>

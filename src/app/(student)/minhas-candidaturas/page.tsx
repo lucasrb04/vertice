@@ -102,7 +102,7 @@ export default async function MinhasCandidaturasPage({
                     ))}
                   </ul>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#f0ebe2] pt-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line-soft pt-3.5">
                   <p className="text-sm text-ink-3">Enviada em {formatDay(a.appliedAt)}</p>
                   {IN_PROGRESS_STATUSES.includes(a.status) && (
                     <ConfirmActionButton

@@ -215,7 +215,7 @@ export function ApplicationBoard({ board }: { board: Board }) {
               className="flex items-baseline gap-2 px-1 pt-0.5 text-[1.05rem] font-bold text-ink"
             >
               {APPLICATION_STATUS_LABELS[column.status]}
-              <span className="rounded-[7px] bg-[#ece7dd] px-1.5 text-[0.82rem] font-bold text-ink tabular-nums">
+              <span className="rounded-[7px] bg-chip px-1.5 text-[0.82rem] font-bold text-ink tabular-nums">
                 {column.cards.length}
               </span>
             </h2>

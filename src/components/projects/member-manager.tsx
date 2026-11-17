@@ -78,7 +78,7 @@ function AddMemberForm({ projectId }: { projectId: string }) {
         <Field label="Papel" errors={errorsFor(errors, "role")} className="sm:col-span-2">
           {(p) => (
             <Select value={role} onValueChange={(v) => setRole(v as AssignableRole)}>
-              <SelectTrigger {...p} className="w-full bg-white">
+              <SelectTrigger {...p} className="w-full bg-surface">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -120,7 +120,7 @@ function RoleSelect({ projectId, member }: { projectId: string; member: MemberIt
   return (
     <div className="space-y-1">
       <Select value={member.role} onValueChange={(v) => change(v as AssignableRole)} disabled={pending}>
-        <SelectTrigger aria-label={`Papel de ${member.name}`} size="sm" className="w-40 bg-white">
+        <SelectTrigger aria-label={`Papel de ${member.name}`} size="sm" className="w-40 bg-surface">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

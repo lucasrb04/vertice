@@ -43,7 +43,7 @@ export function FilterSheetTrigger({ activeCount }: { activeCount: number }) {
       <SlidersHorizontal aria-hidden className="size-[18px]" />
       Filtros
       {activeCount > 0 && (
-        <span className="min-w-[26px] rounded-[7px] bg-ink px-1.5 text-center text-[0.82rem] text-white tabular-nums">
+        <span className="min-w-[26px] rounded-[7px] bg-ink px-1.5 text-center text-[0.82rem] text-surface tabular-nums">
           {activeCount}
           <span className="sr-only"> ativos</span>
         </span>
@@ -119,7 +119,7 @@ export function FilterSheetPanel({ children, footer }: { children: ReactNode; fo
         aria-hidden="true"
         onClick={close}
         className={cn(
-          "fixed inset-0 z-40 bg-ink/35 transition-opacity duration-200 min-[1100px]:hidden",
+          "fixed inset-0 z-40 bg-ink/35 contrast-more:bg-ground/85 transition-opacity duration-200 min-[1100px]:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -187,7 +187,7 @@ export function FilterSheetDone({ total }: { total: number }) {
     <button
       type="button"
       onClick={ctx?.close}
-      className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-ink px-4 text-base font-bold text-white hover:bg-stone-800"
+      className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-ink px-4 text-base font-bold text-surface hover:bg-stone-800"
     >
       {total === 0 ? "Nenhum processo" : total === 1 ? "Ver 1 processo" : `Ver ${total} processos`}
     </button>

@@ -29,6 +29,6 @@ describe("/privacidade", () => {
 
 describe("rodapé", () => {
   it("leva à política de privacidade", () => {
-    expect(renderToStaticMarkup(<SiteFooter />)).toContain('href="/privacidade"');
+    expect(renderToStaticMarkup(<SiteFooter contrast={null} />)).toContain('href="/privacidade"');
   });
 });

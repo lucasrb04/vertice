@@ -14,7 +14,7 @@ export function NavPill({ href, label, className }: { href: NavHref; label: stri
       className={cn(
         "inline-flex min-h-11 items-center rounded-xl border px-4 text-[0.95rem] font-semibold whitespace-nowrap transition-colors duration-150 ease-out",
         active
-          ? "border-ipe bg-ipe text-ink hover:border-ipe-hover hover:bg-ipe-hover"
+          ? "border-ipe bg-ipe text-on-ipe hover:border-ipe-hover hover:bg-ipe-hover"
           : "border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2",
         className,
       )}

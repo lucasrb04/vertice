@@ -9,12 +9,12 @@ export function BrandMark({ className }: { className?: string }) {
       <path
         d="M9 10 L17 25 L25 10"
         fill="none"
-        stroke="var(--ink)"
+        stroke="var(--on-ipe)"
         strokeWidth="3.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="17" cy="25" r="2.6" fill="var(--ink)" />
+      <circle cx="17" cy="25" r="2.6" fill="var(--on-ipe)" />
     </svg>
   );
 }
