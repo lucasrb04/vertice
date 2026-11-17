@@ -23,8 +23,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         <SkipLinks />
         <SiteHeader />
-        {/* tabIndex -1: destino do link de salto; o foco aqui só marca o ponto de partida do próximo Tab. */}
-        <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+        {/* Destino do link de salto, que dá o foco só enquanto ele dura; o foco aqui só marca o ponto de partida
+            do próximo Tab, por isso sem contorno. */}
+        <main id="conteudo" className="flex-1 outline-none">
           {children}
         </main>
         <SiteFooter />

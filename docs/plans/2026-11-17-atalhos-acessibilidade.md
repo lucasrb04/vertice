@@ -33,16 +33,16 @@
 - Alterar: `src/app/layout.tsx`, `src/components/layout/site-header.tsx`
 - Teste: `e2e/acessibilidade-atalhos.spec.ts`
 
-- [ ] **Passo 1:** escrever `e2e/acessibilidade-atalhos.spec.ts` com os casos da spec (§Testes),
+- [x] **Passo 1:** escrever `e2e/acessibilidade-atalhos.spec.ts` com os casos da spec (§Testes),
   usando `insertProcess` e `/api/test-auth/login` como em `e2e/kanban.spec.ts`.
-- [ ] **Passo 2:** `pnpm test:e2e e2e/acessibilidade-atalhos.spec.ts` → FALHA (link inexistente).
-- [ ] **Passo 3:** implementar `SkipLinks()` e os destinos conforme a spec (§O que muda).
-- [ ] **Passo 4:** rodar o arquivo de novo → PASSA; rodar `pnpm test:e2e` inteiro → sem regressão.
-- [ ] **Passo 5:** `pnpm lint && pnpm tsc --noEmit`; commit
+- [x] **Passo 2:** `pnpm test:e2e e2e/acessibilidade-atalhos.spec.ts` → FALHA (link inexistente).
+- [x] **Passo 3:** implementar `SkipLinks()` e os destinos conforme a spec (§O que muda).
+- [x] **Passo 4:** rodar o arquivo de novo → PASSA; rodar `pnpm test:e2e` inteiro → sem regressão.
+- [x] **Passo 5:** `pnpm lint && pnpm tsc --noEmit`; commit
   `feat(a11y): links de salto e teclas de atalho para conteúdo e menu`.
 
 ### Tarefa 2: documentação
 
-- [ ] Registrar D52 em `docs/DECISIONS.md`, citar no PRD (requisitos não funcionais) e no
+- [x] Registrar D52 em `docs/DECISIONS.md`, citar no PRD (requisitos não funcionais) e no
   `docs/DESIGN_SYSTEM.md` (padrão de links de salto); atualizar a tabela e o "próximo número livre"
   do roadmap. Commit `docs: D52 links de salto e atalhos`.

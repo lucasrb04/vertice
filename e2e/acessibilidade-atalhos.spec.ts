@@ -80,13 +80,50 @@ test("sem foco de teclado os links não aparecem", async ({ page }) => {
 });
 
 test("teclas de atalho 1 e 2 levam ao conteúdo e ao menu", async ({ page }) => {
+  for (const path of await pages(page)) {
+    await page.goto(path);
+    await expect(toContent(page), path).toHaveAttribute("accesskey", "1");
+    await expect(toMenu(page), path).toHaveAttribute("accesskey", "2");
+    await pressAccessKey(page, "1");
+    await expect.poll(() => focusedId(page), path).toBe("conteudo");
+    await pressAccessKey(page, "2");
+    await expect.poll(() => focusedId(page), path).toBe("menu");
+  }
+});
+
+// Um salto por fragmento cria entrada de histórico sem estado, que o roteador do App Router ignora no Voltar.
+test("o salto não muda a URL nem o histórico, e o Voltar segue funcionando", async ({ page }) => {
+  const [, processPath] = await pages(page);
   await page.goto("/");
-  await expect(toContent(page)).toHaveAttribute("accesskey", "1");
-  await expect(toMenu(page)).toHaveAttribute("accesskey", "2");
-  await pressAccessKey(page, "1");
+  const historyLength = await page.evaluate(() => history.length);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await expect.poll(() => focusedId(page)).toBe("conteudo");
   await pressAccessKey(page, "2");
   await expect.poll(() => focusedId(page)).toBe("menu");
+  expect(new URL(page.url()).hash).toBe("");
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+
+  await page.getByRole("link", { name: "Processo dos atalhos" }).first().click();
+  await expect(page).toHaveURL(processPath!);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: "Processo dos atalhos" }).first()).toBeVisible();
+});
+
+// Com tabindex fixo, o clique numa área sem controle focaria o contêiner e o Tab seguinte voltaria ao topo.
+test("clicar no texto do conteúdo não foca o contêiner, antes nem depois de um salto", async ({ page }) => {
+  await page.goto("/privacidade");
+  for (const jumped of [false, true]) {
+    if (jumped) {
+      await pressAccessKey(page, "1");
+      await expect.poll(() => focusedId(page)).toBe("conteudo");
+    }
+    await page.getByRole("main").getByRole("heading", { level: 1 }).click();
+    expect(await focusedId(page), `depois do salto: ${jumped}`).not.toBe("conteudo");
+    await expect(page.locator("#conteudo")).not.toHaveAttribute("tabindex");
+    await expect(page.locator("#menu")).not.toHaveAttribute("tabindex");
+  }
 });
 
 test.describe("celular de 360 px", () => {

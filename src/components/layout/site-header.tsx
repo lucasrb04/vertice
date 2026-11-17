@@ -32,7 +32,6 @@ export async function SiteHeader() {
         <nav
           id="menu"
           aria-label="Principal"
-          tabIndex={-1}
           className="flex min-h-[68px] items-center gap-2 rounded-2xl bg-surface py-2.5 pr-2.5 pl-3.5 shadow-card outline-none sm:gap-3 sm:rounded-[20px] sm:px-4"
         >
           <Brand className="mr-auto sm:mr-3" />

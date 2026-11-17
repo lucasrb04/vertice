@@ -347,7 +347,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | Data | Rodada | Unidade (arquivos/testes) | Integração (arquivos/testes) | E2E (arquivos/testes) | Observações |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
-| 2026-11-17 | R1 | 46 / 342 | — | 13 / 106 | +5 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`); integração não muda (só layout). |
+| 2026-11-17 | R1 | 46 / 342 | — | 13 / 108 | +7 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`, 2 deles de regressão pedidos na revisão de código); integração não muda (só layout). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 

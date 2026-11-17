@@ -17,11 +17,17 @@ o conteúdo, 2 para o menu).
   Primeiro filho do `<body>` em `src/app/layout.tsx`. Ficam `sr-only` e aparecem ao receber foco,
   no canto superior esquerdo, como botão escuro (`bg-ink text-surface`, raio e altura de 44px do
   DESIGN_SYSTEM). `<a>` simples, não `next/link`: é navegação na própria página.
-- **`<main id="conteudo" tabIndex={-1}>`** em `src/app/layout.tsx`, sem contorno de foco (o foco num
+- **Salto sem fragmento (revisão de código):** o clique (que a tecla de atalho também dispara) faz
+  `preventDefault()` e foca o destino por JavaScript; o `href` fica para quem está sem JavaScript. Um
+  salto por `#id` criaria uma entrada de histórico sem estado, que o roteador do App Router ignora no
+  Voltar (a URL voltava e a página não). O destino recebe `tabindex="-1"` só até o próximo blur ou
+  `pointerdown`: fixo, um clique em qualquer texto focaria o contêiner e o Tab seguinte voltaria ao
+  topo. Com um diálogo modal aberto (destino dentro de `aria-hidden`), o salto não faz nada.
+- **`<main id="conteudo">`** em `src/app/layout.tsx`, sem contorno de foco (o foco num
   contêiner não interativo só marca o ponto de partida do próximo Tab).
 - **Menu:** o `<nav aria-label="Principal">` atual some no celular (`hidden sm:flex`). A barra inteira
   do cabeçalho (marca, links, menu da conta ou "Entrar") passa a ser o
-  `<nav id="menu" aria-label="Principal" tabIndex={-1}>`, que existe em todas as larguras; o
+  `<nav id="menu" aria-label="Principal">`, que existe em todas as larguras; o
   contêiner interno dos links vira `<div>`, para não haver navegação aninhada. Também sem contorno de
   foco no próprio contêiner.
 
@@ -42,7 +48,10 @@ d) em todos os layouts, a tecla de atalho 1 leva o foco ao conteúdo principal e
   `#conteudo`;
 - segundo Tab foca "Pular para o menu"; Enter leva o foco a `#menu`; na largura de 360 px também;
 - sem foco, os links não ocupam área visível (caixa de 1×1 px do `sr-only`);
-- `accesskey` 1 e 2 nos links; `Alt+1` e `Alt+2` no Chromium levam o foco a `#conteudo` e `#menu`.
+- `accesskey` 1 e 2 nos links; `Alt+1` e `Alt+2` no Chromium levam o foco a `#conteudo` e `#menu`, nas
+  quatro páginas;
+- o salto não muda a URL nem o `history.length`, e salto → link → Voltar mostra a página certa;
+- clicar no texto do conteúdo, antes ou depois de um salto, não foca o contêiner.
 
 ## Fora do escopo
 
