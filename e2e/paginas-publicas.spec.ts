@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { deadlineLabel } from "../src/lib/projects/labels";
 import { deadlineDate } from "../src/lib/public/labels";
 import { formatDay } from "../src/lib/time";
-import { addProcess, closeTestDb, daysFromNow, insertProcess, opportunityCounters } from "./helpers";
+import { addProcess, closeTestDb, confirmSubmit, daysFromNow, insertProcess, opportunityCounters } from "./helpers";
 
 const EDITAL = "https://edital.example.com/e2e.pdf";
 
@@ -286,6 +286,7 @@ test("painel privado tem link para a página pública", async ({ page }) => {
   await page.getByLabel("Prazo final de inscrição").fill(daysFromNow(10).toISOString().slice(0, 10));
   await page.getByLabel("Link do edital ou formulário").fill("https://unifei.edu.br/edital.pdf");
   await page.getByRole("button", { name: "Publicar" }).click();
+  await confirmSubmit(page, "Confirmar e publicar");
   await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
 
   await page.getByRole("link", { name: "Ver página pública" }).click();

@@ -4,13 +4,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { applyToOpportunityAction } from "@/actions/application.actions";
 import type { ActionResult } from "@/actions/result";
+import { ConfirmSubmitDialog } from "@/components/projects/confirm-submit-dialog";
 import { Field, FormMessage } from "@/components/projects/field";
 import { errorsFor, type FieldErrors, withoutFieldError } from "@/components/projects/form-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ANSWER_MAX, PROFILE_LINK_MAX } from "@/lib/validation/application";
+import { applySummary } from "@/lib/applications/apply-summary";
+import { ANSWER_MAX, applySchema, PROFILE_LINK_MAX } from "@/lib/validation/application";
 
 const QUESTION_ADDED = "Este processo passou a ter uma pergunta. Recarregue a página para responder.";
 
@@ -41,12 +43,14 @@ function warnings(
 
 export function ApplyForm({
   opportunitySlug,
+  opportunityTitle,
   question,
   courses,
   initial,
   requirements,
 }: {
   opportunitySlug: string;
+  opportunityTitle: string;
   question: string | null;
   courses: { id: string; name: string }[];
   initial: ApplyFormInitial;
@@ -60,6 +64,7 @@ export function ApplyForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   // O erro de um campo sai assim que ele é editado; o resto espera o próximo envio.
   const edit =
@@ -72,24 +77,44 @@ export function ApplyForm({
   const courseNames = Object.fromEntries(courses.map((c) => [c.id, c.name]));
   const notices = warnings(requirements, courseId, semester, courseNames);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  // Período vazio vai como undefined, para o servidor responder "Informe o seu período."
+  const input = {
+    opportunitySlug,
+    courseId,
+    currentSemester: semester.trim() === "" ? undefined : Number(semester),
+    profileLink,
+    answerText: question ? answer : undefined,
+  };
+
+  /**
+   * Com dados válidos, pede confirmação antes de gravar (D54). Com erro, envia direto: o servidor devolve os erros
+   * por campo, como antes, e nada é gravado.
+   */
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
+    const valid = applySchema.safeParse(input).success && !(question && answer.trim() === "");
+    if (valid) {
+      setMessage(null);
+      setConfirming(true);
+    } else {
+      void send();
+    }
+  }
+
+  async function send() {
     if (pending) return;
     setPending(true);
     setMessage(null);
     let res: ActionResult<{ opportunitySlug: string }>;
     try {
-      res = await applyToOpportunityAction({
-        opportunitySlug,
-        courseId,
-        currentSemester: semester.trim() === "" ? undefined : Number(semester),
-        profileLink,
-        answerText: question ? answer : undefined,
-      });
+      res = await applyToOpportunityAction(input);
     } catch {
       res = { ok: false, error: "RULE", message: "Não foi possível enviar agora. Tente de novo." };
     }
     if (!res.ok) {
+      // Recusa que só o servidor conhece (ex.: pergunta criada depois): o erro aparece no formulário.
+      setConfirming(false);
       setErrors(res.fieldErrors ?? {});
       // Sem campo de resposta na tela, o erro dele não apareceria em lugar nenhum.
       setMessage(!question && res.fieldErrors?.answerText ? QUESTION_ADDED : res.message);
@@ -196,6 +221,24 @@ export function ApplyForm({
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Enviando…" : "Enviar candidatura"}
       </Button>
+      <ConfirmSubmitDialog
+        open={confirming}
+        title="Confirmar candidatura"
+        description="Confira o que a equipe do projeto vai receber, junto com seu nome e e-mail."
+        items={applySummary({
+          opportunityTitle,
+          courseName: courseNames[courseId] ?? "",
+          semester: Number(semester),
+          profileLink: profileLink.trim() || null,
+          question,
+          answer: answer.trim() || null,
+        })}
+        note="Depois de enviada, a candidatura só pode ser retirada, não editada."
+        confirmLabel="Confirmar e enviar"
+        pending={pending}
+        onConfirm={send}
+        onCancel={() => setConfirming(false)}
+      />
     </form>
   );
 }

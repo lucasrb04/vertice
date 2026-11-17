@@ -53,11 +53,11 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
     <>
       <form ref={signOutForm} action="/api/sign-out" method="post" hidden />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={`Menu da conta de ${user.name}`}
-          className="flex shrink-0 items-center rounded-full transition-shadow hover:shadow-[0_0_0_3px_var(--line)]"
-        >
+        {/* Nome pelo texto oculto, e não por aria-label: o avatar sem foto mostra iniciais, e um aria-label que não as
+            contém fere a WCAG 2.5.3 (rótulo no nome acessível), apontada pelo axe-core. */}
+        <DropdownMenuTrigger className="flex shrink-0 items-center rounded-full transition-shadow hover:shadow-[0_0_0_3px_var(--line)]">
           <Avatar user={user} />
+          <span className="sr-only">Menu da conta de {user.name}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel className="font-normal">

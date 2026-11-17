@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -176,4 +178,86 @@ export async function rebuildSearchIndex(): Promise<void> {
     env: { ...process.env, ...testEnv },
     stdio: "pipe",
   });
+}
+
+/** Cria (ou reaproveita) o usuário e grava o cookie de sessão no contexto da página. */
+export async function loginAs(page: Page, email: string, name: string) {
+  await page.context().clearCookies();
+  const res = await page.request.post("/api/test-auth/login", { data: { email, name } });
+  expect(res.status()).toBe(200);
+}
+
+/** As sete páginas principais do RNF02 (backlog V3): verificadas pelo axe-core e a 200% de zoom. */
+export const MAIN_PAGES = [
+  "inicial com filtros",
+  "processo",
+  "publicar",
+  "candidatar",
+  "minhas candidaturas",
+  "candidatos",
+  "painel",
+] as const;
+export type MainPage = (typeof MAIN_PAGES)[number];
+
+/**
+ * Monta os dados de uma página principal, entra com quem a vê (estudante, ou dona do projeto no Kanban) e a abre.
+ * Há sempre uma candidatura, para "Minhas candidaturas" e o Kanban não ficarem vazios.
+ */
+export async function openMainPage(page: Page, which: MainPage) {
+  const { project, opportunity } = await insertProcess({
+    title: "Processo das verificações de acessibilidade",
+    internalSelectionEnabled: true,
+    customQuestion: "Por que você quer participar?",
+    minSemester: 3,
+  });
+  const applied = await addProcess(project.id, {
+    title: "Processo com candidatura enviada",
+    internalSelectionEnabled: true,
+  });
+  const student = { email: `estudante.a11y.${randomUUID().slice(0, 8)}@unifei.edu.br`, name: "Estudante Acessível" };
+  await loginAs(page, student.email, student.name);
+  await insertApplication(applied.id, student.email);
+  if (which === "candidatos") {
+    const owner = `dona.a11y.${randomUUID().slice(0, 8)}@unifei.edu.br`;
+    await loginAs(page, owner, "Dona Acessível");
+    await addProjectMember(project.id, owner, "OWNER");
+  }
+  const paths: Record<MainPage, string> = {
+    "inicial com filtros": "/?category=SCIENTIFIC_INIT&scholarship=PAID",
+    processo: `/processo/${opportunity.slug}`,
+    publicar: "/publicar",
+    candidatar: `/processo/${opportunity.slug}/candidatar`,
+    "minhas candidaturas": "/minhas-candidaturas",
+    candidatos: `/projetos/${project.id}/processos/${applied.id}/candidatos`,
+    painel: "/painel",
+  };
+  const res = await page.goto(paths[which]);
+  expect(res?.status(), which).toBe(200);
+}
+
+/** Violação do axe aceita de propósito, com o motivo (vira texto da 4.6). */
+export type AxeException = { id: string; reason: string };
+
+/** Regras WCAG 2.0/2.1 nível A e AA; falha listando regra, impacto e os primeiros elementos de cada violação. */
+export async function expectNoAxeViolations(page: Page, exceptions: AxeException[] = []) {
+  const allowed = new Set(exceptions.map((e) => e.id));
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const found = violations
+    .filter((v) => !allowed.has(v.id))
+    .map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      help: v.help,
+      nodes: v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")}: ${n.html.slice(0, 160)}`),
+    }));
+  expect(found).toEqual([]);
+}
+
+/** Diálogo "Confirmar…" da candidatura e da publicação (D54): confere que abriu e confirma. */
+export async function confirmSubmit(page: Page, name: "Confirmar e enviar" | "Confirmar e publicar") {
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name }).click();
 }

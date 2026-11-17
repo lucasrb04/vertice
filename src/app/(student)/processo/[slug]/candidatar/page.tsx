@@ -77,6 +77,7 @@ export default async function CandidatarPage({ params }: { params: Promise<{ slu
         <div className="mt-6">
           <ApplyForm
             opportunitySlug={slug}
+            opportunityTitle={opportunity.title}
             question={opportunity.customQuestion}
             courses={courses}
             initial={{

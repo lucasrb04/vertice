@@ -3,7 +3,9 @@ import {
   addProjectMember,
   clearOpportunities,
   closeTestDb,
+  confirmSubmit,
   daysFromNow,
+  expectNoAxeViolations,
   insertApplication,
   insertProcess,
   updateCustomQuestion,
@@ -44,10 +46,11 @@ test("com sessão, preenche o perfil, responde e envia", async ({ page }) => {
   await page.getByLabel("Período").fill("3");
   await expect(page.getByRole("status")).toContainText("a partir do 6º período");
 
-  // Sem resposta, o servidor recusa e o texto digitado fica.
+  // Sem resposta, o servidor recusa (sem passar pelo diálogo, que só abre com dados válidos) e o texto digitado fica.
   await page.getByLabel("Link de perfil").fill("https://github.com/candidato");
   await page.getByRole("button", { name: "Enviar candidatura" }).click();
   await expect(page.getByText("Revise os campos destacados.")).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(page.getByLabel("Link de perfil")).toHaveValue("https://github.com/candidato");
   await expect(page.getByText("Responda à pergunta.")).toBeVisible();
 
@@ -55,6 +58,14 @@ test("com sessão, preenche o perfil, responde e envia", async ({ page }) => {
   await page.getByLabel("Por que você quer entrar?").fill("Quero aprender na prática.");
   await expect(page.getByText("Responda à pergunta.")).toHaveCount(0);
   await page.getByRole("button", { name: "Enviar candidatura" }).click();
+  // O diálogo mostra o que a equipe vai ver, com o foco no Voltar.
+  const dialog = page.getByRole("alertdialog", { name: "Confirmar candidatura" });
+  await expect(dialog).toContainText("Processo com pergunta");
+  await expect(dialog).toContainText("3º período");
+  await expect(dialog).toContainText("https://github.com/candidato");
+  await expect(dialog).toContainText("Quero aprender na prática.");
+  await expect(dialog.getByRole("button", { name: "Voltar" })).toBeFocused();
+  await confirmSubmit(page, "Confirmar e enviar");
   await page.waitForURL(/\/minhas-candidaturas\?enviada=/);
   await expect(page.getByRole("heading", { name: "Minhas candidaturas" })).toBeVisible();
   // Fim da jornada: confirmação e o que acontece depois.
@@ -87,10 +98,34 @@ test("pergunta criada com o formulário aberto: avisa para recarregar", async ({
 
   await updateCustomQuestion(opportunity.id, "Por que você quer entrar?");
   await page.getByRole("button", { name: "Enviar candidatura" }).click();
+  await confirmSubmit(page, "Confirmar e enviar");
+  // A recusa só o servidor conhece: o diálogo fecha e o aviso fica no formulário.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(page.getByRole("alert").filter({ hasText: "Recarregue a página" })).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel("Por que você quer entrar?")).toBeVisible();
+});
+
+test("Voltar no diálogo não envia a candidatura e mantém o que foi digitado", async ({ page }) => {
+  const { opportunity } = await insertProcess({ title: "Processo do Voltar", internalSelectionEnabled: true });
+  await loginAs(page, "voltar.e2e@unifei.edu.br", "Voltar E2E");
+  await page.goto(`/processo/${opportunity.slug}/candidatar`);
+  await page.getByRole("combobox", { name: "Curso" }).click();
+  await page.getByRole("option").first().click();
+  await page.getByLabel("Período").fill("4");
+  await page.getByRole("button", { name: "Enviar candidatura" }).click();
+
+  const dialog = page.getByRole("alertdialog", { name: "Confirmar candidatura" });
+  await expect(dialog).toContainText("Não informado");
+  await expectNoAxeViolations(page);
+  await dialog.getByRole("button", { name: "Voltar" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Período")).toHaveValue("4");
+  await expect(page.getByRole("button", { name: "Enviar candidatura" })).toBeFocused();
+
+  await page.goto("/minhas-candidaturas");
+  await expect(page.getByText("Você ainda não se candidatou a nenhum processo.")).toBeVisible();
 });
 
 test("com candidaturas, a pergunta fica somente leitura e o processo ainda salva", async ({ page }) => {

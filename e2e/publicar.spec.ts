@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { HTTPS_ONLY } from "../src/lib/validation/common";
+import { confirmSubmit, expectNoAxeViolations } from "./helpers";
 
 async function loginAs(page: Page, email: string, name: string) {
   const res = await page.request.post("/api/test-auth/login", { data: { email, name } });
@@ -45,6 +46,13 @@ test("usuário sem projeto publica projeto e processo só com os obrigatórios",
   await fillProjectStep(page, "Equipe Baja Itajubá");
   await fillOpportunityRequired(page, "Processo seletivo 2026/2", "https://unifei.edu.br/edital.pdf");
   await page.getByRole("button", { name: "Publicar" }).click();
+  // Antes de gravar, o resumo do que vai ficar público.
+  const dialog = page.getByRole("alertdialog", { name: "Confirmar publicação" });
+  await expect(dialog).toContainText("Equipe Baja Itajubá");
+  await expect(dialog).toContainText("Processo seletivo 2026/2");
+  await expect(dialog).toContainText("https://unifei.edu.br/edital.pdf");
+  await expect(dialog).toContainText("Todos os cursos");
+  await confirmSubmit(page, "Confirmar e publicar");
 
   await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Equipe Baja Itajubá" })).toBeVisible();
@@ -83,6 +91,27 @@ test("usuário sem projeto publica projeto e processo só com os obrigatórios",
   await expect(page.getByLabel("Nome do projeto")).toBeVisible();
 });
 
+test("Voltar no diálogo de publicação não grava nada", async ({ page }) => {
+  await loginAs(page, "voltar.publicar@unifei.edu.br", "Pessoa do Voltar");
+  await page.goto("/publicar");
+  await fillProjectStep(page, "Projeto do Voltar");
+  await fillOpportunityRequired(page, "Processo do Voltar", "https://unifei.edu.br/edital.pdf");
+  await page.getByRole("button", { name: "Publicar" }).click();
+
+  const dialog = page.getByRole("alertdialog", { name: "Confirmar publicação" });
+  await expect(dialog.getByRole("button", { name: "Voltar" })).toBeFocused();
+  await expectNoAxeViolations(page);
+  await dialog.getByRole("button", { name: "Voltar" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/publicar$/);
+  await expect(page.getByLabel("Título do processo")).toHaveValue("Processo do Voltar");
+
+  // Sem projeto gravado, /publicar continua abrindo o wizard em vez da lista de projetos.
+  await page.reload();
+  await expect(page.getByLabel("Nome do projeto")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Criar novo projeto" })).toHaveCount(0);
+});
+
 test("link http é recusado com mensagem", async ({ page }) => {
   await loginAs(page, "http.teste@unifei.edu.br", "Http Teste");
   await page.goto("/publicar");
@@ -90,14 +119,17 @@ test("link http é recusado com mensagem", async ({ page }) => {
   await fillOpportunityRequired(page, "Processo com link http", "http://x.com");
   await page.getByRole("button", { name: "Publicar" }).click();
 
+  // Erro de campo não abre o diálogo: o servidor recusa direto e nada é gravado.
   const field = page.getByLabel("Link do edital ou formulário");
   await expect(page.getByText(HTTPS_ONLY)).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(page).toHaveURL(/\/publicar$/);
 
   // Depois da recusa o Turnstile é renovado: corrigir o link e publicar funciona.
   await field.fill("https://unifei.edu.br/edital-http.pdf");
   await page.getByRole("button", { name: "Publicar" }).click();
+  await confirmSubmit(page, "Confirmar e publicar");
   await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Projeto Http" })).toBeVisible();
 });
@@ -113,6 +145,7 @@ test("publica processo só com seleção pela plataforma e pergunta", async ({ p
   await toggle.check();
   await page.getByLabel("Pergunta para os candidatos").fill("Qual sua experiência com CAD?");
   await page.getByRole("button", { name: "Publicar" }).click();
+  await confirmSubmit(page, "Confirmar e publicar");
 
   await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
   const abertos = page.getByRole("region", { name: "Abertos" });
@@ -148,5 +181,6 @@ test("tag nova criada com Enter aparece como badge", async ({ page }) => {
 
   await fillOpportunityRequired(page, "Processo com tags", "https://unifei.edu.br/edital-tags.pdf");
   await page.getByRole("button", { name: "Publicar" }).click();
+  await confirmSubmit(page, "Confirmar e publicar");
   await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
 });

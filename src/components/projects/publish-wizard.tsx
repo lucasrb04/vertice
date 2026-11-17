@@ -128,6 +128,7 @@ export function PublishWizard({ courses, siteKey, bypass }: { courses: Course[];
             mode="create"
             courses={courses}
             category={project.category}
+            projectName={project.name}
             onSubmit={publish}
             submitLabel="Publicar"
             submitDisabled={!token}

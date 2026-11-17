@@ -2,7 +2,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { SYSTEM_ADMIN_READ_ONLY } from "../src/lib/projects/labels";
 import { MEMBER_NO_ACCOUNT } from "../src/lib/projects/members";
 import { formatDay, todayInSaoPaulo } from "../src/lib/time";
-import { addProcess, closeTestDb, insertReport } from "./helpers";
+import { addProcess, closeTestDb, confirmSubmit, insertReport } from "./helpers";
 
 test.afterAll(closeTestDb);
 
@@ -33,6 +33,7 @@ async function publishProject(page: Page, projectName: string, opportunityTitle:
   await page.getByLabel("Prazo final de inscrição").fill(dayInSaoPaulo(10));
   await page.getByLabel("Link do edital ou formulário").fill("https://unifei.edu.br/edital.pdf");
   await page.getByRole("button", { name: "Publicar" }).click();
+  await confirmSubmit(page, "Confirmar e publicar");
 
   await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: projectName })).toBeVisible();

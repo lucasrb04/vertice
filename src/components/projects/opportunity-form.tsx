@@ -10,9 +10,18 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { publishSummary } from "@/lib/opportunities/publish-summary";
 import { deadlineLabel, type ProjectCategory, SCHOLARSHIP_LABELS, type ScholarshipType } from "@/lib/projects/labels";
 import { todayInSaoPaulo } from "@/lib/time";
-import { type OpportunityFormValues, TAG_GROUPS, type TagGroup, type TagRef } from "@/lib/validation/opportunity";
+import {
+  makeOpportunitySchema,
+  type OpportunityFormValues,
+  type OpportunityInput,
+  TAG_GROUPS,
+  type TagGroup,
+  type TagRef,
+} from "@/lib/validation/opportunity";
+import { ConfirmSubmitDialog } from "./confirm-submit-dialog";
 import { Field, FormMessage } from "./field";
 import { errorsFor, type FieldErrors } from "./form-errors";
 
@@ -143,6 +152,7 @@ export function OpportunityForm({
   initialValues,
   initialTagNames,
   questionLockedHint,
+  projectName,
   onSubmit,
   submitLabel,
   submitDisabled = false,
@@ -158,6 +168,8 @@ export function OpportunityForm({
   initialTagNames?: Record<string, string>;
   /** Explicação de por que a pergunta está travada; presente, o campo fica somente leitura. */
   questionLockedHint?: string;
+  /** Nome do projeto ainda não gravado (wizard), para o resumo da confirmação. */
+  projectName?: string;
   onSubmit?: (values: OpportunityFormValues) => Promise<ActionResult<unknown>>;
   submitLabel?: string;
   submitDisabled?: boolean;
@@ -173,6 +185,10 @@ export function OpportunityForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  /** Dados válidos à espera da confirmação de publicação (D54); a edição não pede confirmação. */
+  const [confirming, setConfirming] = useState<{ values: OpportunityFormValues; parsed: OpportunityInput } | null>(
+    null,
+  );
   const [specificCourses, setSpecificCourses] = useState(draft.targetCourseIds.length > 0);
 
   // Preset de IC: "Com bolsa", só enquanto a modalidade não foi escolhida.
@@ -214,12 +230,27 @@ export function OpportunityForm({
       : res;
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  /**
+   * Publicar pede confirmação com o resumo quando os dados passam no mesmo schema do servidor (D54). Com erro, ou na
+   * edição, envia direto: o servidor devolve os erros por campo e nada é gravado.
+   */
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
+    const values = toValues({ ...draft, targetCourseIds: specificCourses ? draft.targetCourseIds : [] });
+    const parsed = mode === "edit" ? null : makeOpportunitySchema({ today }).safeParse(values);
+    if (parsed?.success) {
+      setMessage(null);
+      setConfirming({ values, parsed: parsed.data });
+    } else {
+      void send(values);
+    }
+  }
+
+  async function send(values: OpportunityFormValues) {
     if (pending) return;
     setPending(true);
     setMessage(null);
-    const values = toValues({ ...draft, targetCourseIds: specificCourses ? draft.targetCourseIds : [] });
     let res: ActionResult<unknown>;
     let redirectTo: string | null = null;
     try {
@@ -234,6 +265,7 @@ export function OpportunityForm({
       res = { ok: false, error: "RULE", message: "Não foi possível salvar agora. Tente de novo." };
     }
     if (!res.ok) {
+      setConfirming(null);
       setErrors(res.fieldErrors ?? {});
       setMessage(res.message);
       setPending(false);
@@ -635,6 +667,22 @@ export function OpportunityForm({
           </Button>
         </div>
       </div>
+      {confirming && (
+        <ConfirmSubmitDialog
+          open
+          title="Confirmar publicação"
+          description="Confira o que vai ficar público."
+          items={publishSummary(confirming.parsed, {
+            courseNames: Object.fromEntries(courses.map((c) => [c.id, c.name])),
+            projectName,
+          })}
+          note="O processo aparece na página inicial assim que for publicado, sem aprovação prévia."
+          confirmLabel="Confirmar e publicar"
+          pending={pending}
+          onConfirm={() => send(confirming.values)}
+          onCancel={() => setConfirming(null)}
+        />
+      )}
     </form>
   );
 }

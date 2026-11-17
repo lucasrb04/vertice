@@ -50,7 +50,9 @@ describe("UserMenu (botão fechado)", () => {
 
   it("o botão tem nome acessível e anuncia que abre um menu", () => {
     const out = renderToStaticMarkup(<UserMenu user={{ ...user, image: null }} />);
-    expect(out).toContain('aria-label="Menu da conta de Lucas Ribeiro Barbosa"');
+    // Nome por texto oculto: as iniciais visíveis ficam fora dele (aria-hidden), sem aria-label (WCAG 2.5.3).
+    expect(out).toContain('<span class="sr-only">Menu da conta de Lucas Ribeiro Barbosa</span>');
+    expect(out).not.toContain("aria-label=");
     expect(out).toContain('aria-haspopup="menu"');
   });
 });
