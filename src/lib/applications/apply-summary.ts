@@ -1,5 +1,4 @@
-/** Linha do resumo mostrado no diálogo de confirmação; `long` pede um bloco com rolagem (textos livres). */
-export type SummaryItem = { label: string; value: string; long?: boolean };
+import type { SummaryItem } from "@/lib/summary";
 
 /** O que a equipe do projeto vai ver da candidatura, na ordem do formulário (D54). */
 export function applySummary(input: {

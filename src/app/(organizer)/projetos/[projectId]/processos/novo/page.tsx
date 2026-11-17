@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OpportunityForm } from "@/components/projects/opportunity-form";
 import { listCourses } from "@/lib/projects/queries";
+import { todayInSaoPaulo } from "@/lib/time";
 import { loadProjectEditPage } from "../../access";
 import { loadOpportunityValuesPage } from "../../opportunity-values";
 
@@ -47,6 +48,7 @@ export default async function NewOpportunityPage({
           category={project.category}
           initialValues={source?.values}
           initialTagNames={source?.tagNames}
+          today={todayInSaoPaulo()}
         />
       </div>
     </section>

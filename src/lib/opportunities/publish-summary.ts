@@ -1,5 +1,5 @@
-import type { SummaryItem } from "@/lib/applications/apply-summary";
 import { applicationRouteLabel, cardScholarshipLabel, coursesLabel } from "@/lib/public/labels";
+import type { SummaryItem } from "@/lib/summary";
 import { formatDay } from "@/lib/time";
 import type { OpportunityInput } from "@/lib/validation/opportunity";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,12 +11,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import type { SummaryItem } from "@/lib/applications/apply-summary";
+import type { SummaryItem } from "@/lib/summary";
 
 /**
  * Confirmação antes de gravar uma candidatura ou publicar um processo (RNF02, D54), com o resumo do que vai ser
  * enviado. Abre com o foco em "Voltar" (dois Enter não enviam, como na D48) e fica "Enviando…" até a navegação;
- * quem chama fecha o diálogo quando o servidor recusa. Ao fechar, o foco volta ao botão que abriu.
+ * quem chama fecha o diálogo quando o servidor recusa. Ao fechar, o foco volta a quem o tinha (o botão de envio, ou o
+ * campo em que se apertou Enter); se ninguém tinha (Safari não foca botão clicado), vai para `returnFocusTo`.
  */
 export function ConfirmSubmitDialog({
   open,
@@ -26,6 +27,8 @@ export function ConfirmSubmitDialog({
   note,
   confirmLabel,
   pending,
+  confirmDisabled = false,
+  returnFocusTo,
   onConfirm,
   onCancel,
 }: {
@@ -36,6 +39,9 @@ export function ConfirmSubmitDialog({
   note?: string;
   confirmLabel: string;
   pending: boolean;
+  /** Ex.: o desafio do Turnstile expirou com o diálogo aberto. */
+  confirmDisabled?: boolean;
+  returnFocusTo?: RefObject<HTMLElement | null>;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -51,11 +57,12 @@ export function ConfirmSubmitDialog({
       <AlertDialogContent
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg"
         onOpenAutoFocus={() => {
-          returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const active = document.activeElement;
+          returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          returnFocus.current?.focus();
+          (returnFocus.current ?? returnFocusTo?.current)?.focus();
         }}
       >
         <AlertDialogHeader>
@@ -66,10 +73,11 @@ export function ConfirmSubmitDialog({
           {items.map((item) => (
             <div key={item.label} className="grid gap-0.5">
               <dt className="text-sm font-semibold [overflow-wrap:anywhere] text-ink-2">{item.label}</dt>
+              {/* Sem rolagem própria: o diálogo inteiro rola, e uma região rolável precisaria receber foco por teclado. */}
               <dd
                 className={
                   item.long
-                    ? "max-h-40 overflow-y-auto whitespace-pre-line [overflow-wrap:anywhere] text-ink"
+                    ? "whitespace-pre-line [overflow-wrap:anywhere] text-ink"
                     : "[overflow-wrap:anywhere] text-ink"
                 }
               >
@@ -81,7 +89,7 @@ export function ConfirmSubmitDialog({
         {note && <p className="text-sm font-medium text-ink">{note}</p>}
         <AlertDialogFooter className="rounded-b-2xl border-line bg-surface">
           <AlertDialogCancel disabled={pending}>Voltar</AlertDialogCancel>
-          <Button type="button" disabled={pending} onClick={onConfirm}>
+          <Button type="button" disabled={pending || confirmDisabled} onClick={onConfirm}>
             {pending ? "Enviando…" : confirmLabel}
           </Button>
         </AlertDialogFooter>

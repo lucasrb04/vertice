@@ -14,16 +14,12 @@ import { type Course, OpportunityForm } from "./opportunity-form";
 import { EMPTY_PROJECT, type ProjectDraft, ProjectFields, toProjectFormValues } from "./project-fields";
 import { TurnstileWidget } from "./turnstile-widget";
 
-/** No passo 1 o cliente confere só os obrigatórios; o servidor valida tudo no envio final. */
-const requiredProjectFields = projectInputSchema.pick({
-  name: true,
-  category: true,
-  shortDescription: true,
-  contactEmail: true,
-});
-
-function validateRequired(draft: ProjectDraft): FieldErrors {
-  const parsed = requiredProjectFields.safeParse(toProjectFormValues(draft));
+/**
+ * No passo 1 o cliente confere o projeto com o mesmo schema do servidor: um link http ou HTML na descrição aparece
+ * aqui, e não depois de confirmar a publicação (D54). O servidor valida tudo de novo no envio final.
+ */
+function validateProject(draft: ProjectDraft): FieldErrors {
+  const parsed = projectInputSchema.safeParse(toProjectFormValues(draft));
   if (parsed.success) return {};
   const errors: FieldErrors = {};
   for (const issue of parsed.error.issues) {
@@ -62,7 +58,18 @@ function StepIndicator({ step }: { step: 1 | 2 }) {
 }
 
 /** Wizard de 2 passos (spec §6.4): nada é gravado até "Publicar", que cria tudo numa transação. */
-export function PublishWizard({ courses, siteKey, bypass }: { courses: Course[]; siteKey: string; bypass: boolean }) {
+export function PublishWizard({
+  courses,
+  siteKey,
+  bypass,
+  today,
+}: {
+  courses: Course[];
+  siteKey: string;
+  bypass: boolean;
+  /** "Hoje" do servidor, para a confirmação no passo 2. */
+  today: string;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [visited2, setVisited2] = useState(false);
@@ -74,9 +81,9 @@ export function PublishWizard({ courses, siteKey, bypass }: { courses: Course[];
 
   function goToStep2(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const errors = validateRequired(project);
+    const errors = validateProject(project);
     setProjectErrors(errors);
-    setProjectMessage(Object.keys(errors).length > 0 ? "Preencha os campos obrigatórios." : null);
+    setProjectMessage(Object.keys(errors).length > 0 ? "Revise os campos destacados." : null);
     if (Object.keys(errors).length > 0) return;
     setStep(2);
     setVisited2(true);
@@ -129,6 +136,7 @@ export function PublishWizard({ courses, siteKey, bypass }: { courses: Course[];
             courses={courses}
             category={project.category}
             projectName={project.name}
+            today={today}
             onSubmit={publish}
             submitLabel="Publicar"
             submitDisabled={!token}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { applyToOpportunityAction } from "@/actions/application.actions";
 import type { ActionResult } from "@/actions/result";
 import { ConfirmSubmitDialog } from "@/components/projects/confirm-submit-dialog";
@@ -65,6 +65,7 @@ export function ApplyForm({
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const submitButton = useRef<HTMLButtonElement>(null);
 
   // O erro de um campo sai assim que ele é editado; o resto espera o próximo envio.
   const edit =
@@ -218,7 +219,7 @@ export function ApplyForm({
 
       <p className="text-sm text-ink-2">A equipe do projeto verá seu nome, e-mail, curso, período, link e resposta.</p>
       <FormMessage message={message} />
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button ref={submitButton} type="submit" size="lg" disabled={pending}>
         {pending ? "Enviando…" : "Enviar candidatura"}
       </Button>
       <ConfirmSubmitDialog
@@ -236,6 +237,7 @@ export function ApplyForm({
         note="Depois de enviada, a candidatura só pode ser retirada, não editada."
         confirmLabel="Confirmar e enviar"
         pending={pending}
+        returnFocusTo={submitButton}
         onConfirm={send}
         onCancel={() => setConfirming(false)}
       />

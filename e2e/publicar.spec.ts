@@ -1,11 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { HTTPS_ONLY } from "../src/lib/validation/common";
-import { confirmSubmit, expectNoAxeViolations } from "./helpers";
-
-async function loginAs(page: Page, email: string, name: string) {
-  const res = await page.request.post("/api/test-auth/login", { data: { email, name } });
-  expect(res.status()).toBe(200);
-}
+import { confirmSubmit, expectNoAxeViolations, loginAs } from "./helpers";
 
 /** Hoje + `days` no fuso de Brasília, como YYYY-MM-DD (valor de `<input type="date">`). */
 function dayInSaoPaulo(days: number): string {
@@ -110,6 +105,16 @@ test("Voltar no diálogo de publicação não grava nada", async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel("Nome do projeto")).toBeVisible();
   await expect(page.getByRole("link", { name: "Criar novo projeto" })).toHaveCount(0);
+});
+
+test("link http no projeto é barrado já no passo 1, antes da confirmação", async ({ page }) => {
+  await loginAs(page, "site.http@unifei.edu.br", "Site Http");
+  await page.goto("/publicar");
+  await page.getByLabel("Site").fill("http://equipe.example.com");
+  await fillProjectStep(page, "Projeto do site http");
+  await expect(page.getByText("Revise os campos destacados.")).toBeVisible();
+  await expect(page.getByLabel("Site")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Título do processo")).toBeHidden();
 });
 
 test("link http é recusado com mensagem", async ({ page }) => {

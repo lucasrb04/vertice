@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { createOpportunityAction, updateOpportunityAction } from "@/actions/opportunity.actions";
 import type { ActionResult } from "@/actions/result";
 import { TagCombobox } from "@/components/tags/tag-combobox";
@@ -153,6 +153,7 @@ export function OpportunityForm({
   initialTagNames,
   questionLockedHint,
   projectName,
+  today: serverToday,
   onSubmit,
   submitLabel,
   submitDisabled = false,
@@ -170,6 +171,11 @@ export function OpportunityForm({
   questionLockedHint?: string;
   /** Nome do projeto ainda não gravado (wizard), para o resumo da confirmação. */
   projectName?: string;
+  /**
+   * "Hoje" em Brasília calculado no servidor. A confirmação só abre se o schema passa com esta data: com o relógio do
+   * navegador adiantado, um prazo aceito pelo servidor seria recusado aqui e publicado sem confirmação.
+   */
+  today?: string;
   onSubmit?: (values: OpportunityFormValues) => Promise<ActionResult<unknown>>;
   submitLabel?: string;
   submitDisabled?: boolean;
@@ -189,6 +195,7 @@ export function OpportunityForm({
   const [confirming, setConfirming] = useState<{ values: OpportunityFormValues; parsed: OpportunityInput } | null>(
     null,
   );
+  const submitButton = useRef<HTMLButtonElement>(null);
   const [specificCourses, setSpecificCourses] = useState(draft.targetCourseIds.length > 0);
 
   // Preset de IC: "Com bolsa", só enquanto a modalidade não foi escolhida.
@@ -208,7 +215,7 @@ export function OpportunityForm({
   const err = (field: string) => errorsFor(errors, field);
   const hasErr = (...fields: string[]) => fields.some((f) => err(f).length > 0);
 
-  const today = todayInSaoPaulo();
+  const today = serverToday ?? todayInSaoPaulo();
   const requiresFutureDeadline = mode !== "edit";
   const roleSuggestions = category ? ROLE_AREA_SUGGESTIONS[category] : undefined;
   const fundingSuggestions = category ? FUNDING_SUGGESTIONS[category] : undefined;
@@ -662,7 +669,7 @@ export function OpportunityForm({
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {actions}
-          <Button type="submit" size="lg" disabled={pending || submitDisabled} className="px-4">
+          <Button ref={submitButton} type="submit" size="lg" disabled={pending || submitDisabled} className="px-4">
             {pending ? "Enviando…" : (submitLabel ?? (mode === "edit" ? "Salvar alterações" : "Publicar processo"))}
           </Button>
         </div>
@@ -671,7 +678,7 @@ export function OpportunityForm({
         <ConfirmSubmitDialog
           open
           title="Confirmar publicação"
-          description="Confira o que vai ficar público."
+          description="Confira os principais dados do que vai ficar público."
           items={publishSummary(confirming.parsed, {
             courseNames: Object.fromEntries(courses.map((c) => [c.id, c.name])),
             projectName,
@@ -679,6 +686,8 @@ export function OpportunityForm({
           note="O processo aparece na página inicial assim que for publicado, sem aprovação prévia."
           confirmLabel="Confirmar e publicar"
           pending={pending}
+          confirmDisabled={submitDisabled}
+          returnFocusTo={submitButton}
           onConfirm={() => send(confirming.values)}
           onCancel={() => setConfirming(null)}
         />

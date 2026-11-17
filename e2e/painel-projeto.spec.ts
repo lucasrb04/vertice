@@ -2,14 +2,9 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { SYSTEM_ADMIN_READ_ONLY } from "../src/lib/projects/labels";
 import { MEMBER_NO_ACCOUNT } from "../src/lib/projects/members";
 import { formatDay, todayInSaoPaulo } from "../src/lib/time";
-import { addProcess, closeTestDb, confirmSubmit, insertReport } from "./helpers";
+import { addProcess, closeTestDb, confirmSubmit, insertReport, loginAs } from "./helpers";
 
 test.afterAll(closeTestDb);
-
-async function loginAs(page: Page, email: string, name: string) {
-  const res = await page.request.post("/api/test-auth/login", { data: { email, name } });
-  expect(res.status()).toBe(200);
-}
 
 /** Hoje + `days` no fuso de Brasília, como YYYY-MM-DD (valor de `<input type="date">`). */
 function dayInSaoPaulo(days: number): string {
@@ -100,6 +95,17 @@ test("duplicar abre formulário pré-preenchido sem prazo", async ({ page }) => 
   await expect(
     page.getByRole("list", { name: "Tags escolhidas: Tema" }).getByText("Python", { exact: true }),
   ).toBeVisible();
+
+  // Publicar a cópia passa pela confirmação, sem a linha "Projeto" (o projeto já existe).
+  await page.getByLabel("Título do processo").fill("Processo duplicado");
+  await page.getByLabel("Prazo final de inscrição").fill(todayInSaoPaulo());
+  await page.getByRole("button", { name: "Publicar processo" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Confirmar publicação" });
+  await expect(dialog).toContainText("Processo duplicado");
+  await expect(dialog.getByText("Projeto", { exact: true })).toHaveCount(0);
+  await confirmSubmit(page, "Confirmar e publicar");
+  await page.waitForURL(/\/projetos\/[0-9a-f-]{36}\?publicado=[0-9a-f-]{36}$/);
+  await expect(page.getByRole("region", { name: "Abertos" }).getByText("Processo duplicado")).toBeVisible();
 });
 
 test("REVIEWER vê o painel sem botões de edição", async ({ page, browser }) => {

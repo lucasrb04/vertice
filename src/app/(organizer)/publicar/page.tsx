@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { requireAuthPage } from "@/lib/auth/guards";
 import { listCourses, listProjectsUserCanPublishIn } from "@/lib/projects/queries";
 import { getTurnstileConfig } from "@/lib/security/turnstile";
+import { todayInSaoPaulo } from "@/lib/time";
 
 export const metadata = { title: "Publicar processo seletivo — Vértice" };
 
@@ -18,7 +19,7 @@ export default async function PublicarPage({ searchParams }: { searchParams: Pro
     const courses = await listCourses(user.institutionId);
     // Só a chave pública e o modo de teste vão ao cliente; o segredo fica no servidor.
     const { siteKey, bypass } = getTurnstileConfig();
-    wizard = <PublishWizard courses={courses} siteKey={siteKey} bypass={bypass} />;
+    wizard = <PublishWizard courses={courses} siteKey={siteKey} bypass={bypass} today={todayInSaoPaulo()} />;
   }
 
   return (

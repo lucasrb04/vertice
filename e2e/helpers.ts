@@ -187,11 +187,12 @@ export async function loginAs(page: Page, email: string, name: string) {
   expect(res.status()).toBe(200);
 }
 
-/** As sete páginas principais do RNF02 (backlog V3): verificadas pelo axe-core e a 200% de zoom. */
+/** As sete páginas principais do RNF02 (backlog V3), com os dois passos de /publicar: axe-core e zoom de 200%. */
 export const MAIN_PAGES = [
   "inicial com filtros",
   "processo",
   "publicar",
+  "publicar, passo 2",
   "candidatar",
   "minhas candidaturas",
   "candidatos",
@@ -204,8 +205,12 @@ export type MainPage = (typeof MAIN_PAGES)[number];
  * Há sempre uma candidatura, para "Minhas candidaturas" e o Kanban não ficarem vazios.
  */
 export async function openMainPage(page: Page, which: MainPage) {
+  // IC com bolsa: passa nos filtros da página inicial, que assim mostra o card em vez do estado vazio.
   const { project, opportunity } = await insertProcess({
-    title: "Processo das verificações de acessibilidade",
+    title: MAIN_TITLE,
+    project: { category: "SCIENTIFIC_INIT" },
+    scholarshipType: "PAID",
+    scholarshipValueCents: 70_000,
     internalSelectionEnabled: true,
     customQuestion: "Por que você quer participar?",
     minSemester: 3,
@@ -226,6 +231,7 @@ export async function openMainPage(page: Page, which: MainPage) {
     "inicial com filtros": "/?category=SCIENTIFIC_INIT&scholarship=PAID",
     processo: `/processo/${opportunity.slug}`,
     publicar: "/publicar",
+    "publicar, passo 2": "/publicar",
     candidatar: `/processo/${opportunity.slug}/candidatar`,
     "minhas candidaturas": "/minhas-candidaturas",
     candidatos: `/projetos/${project.id}/processos/${applied.id}/candidatos`,
@@ -233,6 +239,41 @@ export async function openMainPage(page: Page, which: MainPage) {
   };
   const res = await page.goto(paths[which]);
   expect(res?.status(), which).toBe(200);
+  if (which === "publicar, passo 2") {
+    await page.getByLabel("Nome do projeto").fill("Projeto das verificações");
+    await page.getByRole("combobox", { name: "Categoria" }).click();
+    await page.getByRole("option", { name: "Extensão" }).click();
+    await page.getByLabel("Descrição curta").fill("Projeto de teste de acessibilidade.");
+    await page.getByLabel("E-mail de contato").fill("contato@unifei.edu.br");
+    await page.getByRole("button", { name: "Continuar" }).click();
+  }
+  // Nunca auditar uma tela vazia ou pela metade: a ação principal precisa estar lá.
+  await expect(mainAction(page, which), which).toBeVisible();
+}
+
+const MAIN_TITLE = "Processo das verificações de acessibilidade";
+
+/** O que cada página existe para fazer: o card na vitrine, Candidatar-se, Continuar, Publicar… */
+export function mainAction(page: Page, which: MainPage) {
+  const main = page.getByRole("main");
+  switch (which) {
+    case "inicial com filtros":
+      return main.getByRole("link", { name: MAIN_TITLE });
+    case "processo":
+      return main.getByRole("link", { name: "Candidatar-se" });
+    case "publicar":
+      return main.getByRole("button", { name: "Continuar" });
+    case "publicar, passo 2":
+      return main.getByRole("button", { name: "Publicar", exact: true });
+    case "candidatar":
+      return main.getByRole("button", { name: "Enviar candidatura" });
+    case "minhas candidaturas":
+      return main.getByRole("link", { name: "Processo com candidatura enviada" });
+    case "candidatos":
+      return main.getByRole("button", { name: /^Mover para/ }).first();
+    case "painel":
+      return main.getByRole("link", { name: "Ver todas" });
+  }
 }
 
 /** Violação do axe aceita de propósito, com o motivo (vira texto da 4.6). */

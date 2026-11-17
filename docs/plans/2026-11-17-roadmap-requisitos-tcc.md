@@ -349,7 +349,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
 | 2026-11-17 | R1 | 46 / 342 | — | 13 / 108 | +7 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`, 2 deles de regressão pedidos na revisão de código); integração não muda (só layout). |
 | 2026-11-17 | R2 | 48 / 428 | 37 / 369 | 14 / 111 | +86 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 79 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
-| 2026-11-17 | R3 | 50 / 435 | 37 / 369 | 16 / 134 | +7 de unidade (resumos da confirmação) e +23 de ponta a ponta: `acessibilidade-axe.spec.ts` (14: sete páginas × dois modos de cor), `zoom-200.spec.ts` (7) e 2 casos "Voltar não grava nada"; `candidatura`, `publicar`, `painel-projeto` e `paginas-publicas` passam pelo diálogo. |
+| 2026-11-17 | R3 | 50 / 435 | 37 / 369 | 16 / 138 | +7 de unidade (resumos da confirmação) e +27 de ponta a ponta: `acessibilidade-axe.spec.ts` (16: oito telas × dois modos de cor), `zoom-200.spec.ts` (8), 2 casos "Voltar não grava nada" e o link http barrado no passo 1; `candidatura`, `publicar`, `painel-projeto` (duplicar até publicar) e `paginas-publicas` passam pelo diálogo. |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -370,7 +370,10 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   rodapé, quem tem baixa visão atravessa a página ainda sem o modo (por teclado, Shift+Tab a partir do início chega
   nele). Pendência: um terceiro link de salto "Alto contraste" que leve ao botão. Avaliar na R3 ou citar na 4.6.
 - R3 (2026-11-17): o axe-core (WCAG 2.0/2.1 A e AA) achou uma só violação nas sete páginas, `label-content-name-mismatch`
-  (*serious*) no menu da conta, cujo `aria-label` não continha as iniciais visíveis do avatar; corrigida, sem lista de
-  exceções. O zoom de 200% (640 px de largura) já passava em todas as páginas, sem correção. O axe também roda no
+  (*serious*) no menu da conta: o `aria-label` não continha as iniciais do avatar, que são decorativas. O nome acessível
+  não mudou; o `aria-label` virou texto oculto, o que tira o falso positivo (não é uma falha da 2.5.3 corrigida para
+  quem usa voz). Sem lista de exceções. O zoom de 200% (640 px de largura) já passava em todas as páginas, sem
+  correção. A revisão de código apontou que a vitrine era auditada vazia; agora cada tela só é verificada com a ação
+  principal visível. O axe também roda no
   alto contraste e com os diálogos de confirmação abertos. A edição de processo publicado não pede confirmação (não
   publica nada novo). O link de salto para o alto contraste, sugerido na R2, ficou de fora.

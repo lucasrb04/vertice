@@ -108,16 +108,24 @@ test("pergunta criada com o formulário aberto: avisa para recarregar", async ({
 });
 
 test("Voltar no diálogo não envia a candidatura e mantém o que foi digitado", async ({ page }) => {
-  const { opportunity } = await insertProcess({ title: "Processo do Voltar", internalSelectionEnabled: true });
+  const { opportunity } = await insertProcess({
+    title: "Processo do Voltar",
+    internalSelectionEnabled: true,
+    customQuestion: "Conte sua experiência.",
+  });
   await loginAs(page, "voltar.e2e@unifei.edu.br", "Voltar E2E");
   await page.goto(`/processo/${opportunity.slug}/candidatar`);
   await page.getByRole("combobox", { name: "Curso" }).click();
   await page.getByRole("option").first().click();
   await page.getByLabel("Período").fill("4");
+  // Resposta no limite de 1000 caracteres: o diálogo rola por inteiro, sem região rolável fora do alcance do teclado.
+  const longAnswer = "Participei de oficinas e monitorias. ".repeat(27).slice(0, 1000);
+  await page.getByLabel("Conte sua experiência.").fill(longAnswer);
   await page.getByRole("button", { name: "Enviar candidatura" }).click();
 
   const dialog = page.getByRole("alertdialog", { name: "Confirmar candidatura" });
   await expect(dialog).toContainText("Não informado");
+  await expect(dialog).toContainText(longAnswer.trim());
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Voltar" }).click();
   await expect(dialog).toHaveCount(0);
