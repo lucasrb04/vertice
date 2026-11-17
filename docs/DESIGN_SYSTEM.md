@@ -76,6 +76,9 @@ quentes e `brand` aponta para `ink`, para código antigo não voltar ao cinza fr
   desenho é o favicon (`src/app/icon.svg`).
 - **Cabeçalho**: barra branca arredondada sobre o fundo; pílulas `NavPill` com `aria-current="page"` (amarela quando
   ativa). Abaixo de 1100px as pílulas da conta vão para o menu do avatar; abaixo de 640px, só marca e conta.
+  A barra inteira é o `<nav id="menu">`, destino do "Pular para o menu".
+- **Links de salto** (`src/components/layout/skip-links.tsx`): `sr-only` até o foco; focados, botão `ink` de 44px no
+  canto superior esquerdo. `accesskey` 1 (conteúdo) e 2 (menu), D52.
 - **Botões** (`src/components/ui/button.tsx`): `default` (amarelo), `outline` (branco com borda), `ink` (escuro),
   `secondary`, `ghost`, `destructive` (`danger-soft` com borda), `link`. Alturas 40/36/44px.
 - **Campos**: 44px, texto 16px, borda `line`, foco com borda `ink`.

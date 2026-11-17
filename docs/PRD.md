@@ -203,6 +203,10 @@ Para garantir credibilidade imediata entre alunos e professores e fugir completa
     * *Metadados, Badges de Match, Prazos e Valores de Bolsa:* **JetBrains Mono** (fonte monoespaçada que confere aspecto técnico, preciso e de engenharia aos cards das vagas).
   * **Design dos Cards na Timeline:** Layout denso, escaneável e informativo. Em vez de cards gigantes e vazios, cada card mostra claramente: Nome do Projeto + Selo de Categoria, Título da Vaga, Tags principais (diferenciando o que pede vs. o que ensina), Modalidade de Bolsa, Prazo restante e o Badge de `% Match` com tooltip explicativo.
 
+### 5.1. Acessibilidade (RNF02 do TCC, eMAG)
+
+* **Links de salto e teclas de atalho (D52):** "Pular para o conteúdo" e "Pular para o menu" são os primeiros elementos focáveis de toda página, aparecem só ao receber foco e têm as teclas de atalho do eMAG (1 para o conteúdo, 2 para o menu).
+
 ---
 
 ## 6. Fora do Escopo do MVP (Out of Scope)

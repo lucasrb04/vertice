@@ -23,7 +23,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | Rodada | Item | Requisito | Tamanho | Depende de | Spec | Plano | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R0 | Linha de base | — | P | — | — | — | feito (2026-11-17) |
-| R1 | V1 Links de salto e atalhos | RNF02 | P | R0 | | | pendente |
+| R1 | V1 Links de salto e atalhos | RNF02 | P | R0 | `2026-11-17-atalhos-acessibilidade-design.md` | `2026-11-17-atalhos-acessibilidade.md` | feito (2026-11-17) |
 | R2 | V2 Alto contraste | RNF02 | P/M | R1 | | | pendente |
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | | | pendente |
 | R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | | | pendente |
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D52**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D53**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
@@ -347,6 +347,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | Data | Rodada | Unidade (arquivos/testes) | Integração (arquivos/testes) | E2E (arquivos/testes) | Observações |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
+| 2026-11-17 | R1 | 46 / 342 | — | 13 / 106 | +5 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`); integração não muda (só layout). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -354,4 +355,8 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 - R0 (2026-11-17): `pnpm audit --prod` aponta 2 avisos moderados no `next` 16.4.3 (vazamento entre
   *root params*), corrigidos a partir do 16.4.5, além de avisos em dependências transitivas
   (`picomatch`, alto, sem versão corrigida). Fora do escopo da R0; decidir se a atualização do Next
-  entra antes da R1.
+  entra antes da R1. **Autor (2026-11-17): atualiza as dependências no fim de todas as rodadas.**
+- R1 (2026-11-17): o teste das teclas de atalho manda Alt+1/Alt+2 pelo protocolo do Chrome, porque o
+  `keyboard.press` do Playwright envia o evento sem o caractere e o Chromium não reconhece a tecla.
+  **A conferir à mão:** no Chrome do Linux, Alt+1…8 trocam de aba e devem tomar a tecla antes da
+  página (no Firefox é Alt+Shift+1/2, sem colisão). Anotar aqui o resultado para a 4.6.
