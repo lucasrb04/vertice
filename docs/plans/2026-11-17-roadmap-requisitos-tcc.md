@@ -24,7 +24,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R0 | Linha de base | — | P | — | — | — | feito (2026-11-17) |
 | R1 | V1 Links de salto e atalhos | RNF02 | P | R0 | `2026-11-17-atalhos-acessibilidade-design.md` | `2026-11-17-atalhos-acessibilidade.md` | feito (2026-11-17) |
-| R2 | V2 Alto contraste | RNF02 | P/M | R1 | | | pendente |
+| R2 | V2 Alto contraste | RNF02 | P/M | R1 | `2026-11-17-alto-contraste-design.md` | `2026-11-17-alto-contraste.md` | feito (2026-11-17) |
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | | | pendente |
 | R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | | | pendente |
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | | | pendente |
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D53**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D54**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
@@ -348,6 +348,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
 | 2026-11-17 | R1 | 46 / 342 | — | 13 / 108 | +7 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`, 2 deles de regressão pedidos na revisão de código); integração não muda (só layout). |
+| 2026-11-17 | R2 | 48 / 425 | 37 / 369 | 14 / 111 | +83 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 77 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -360,3 +361,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   `keyboard.press` do Playwright envia o evento sem o caractere e o Chromium não reconhece a tecla.
   **A conferir à mão:** no Chrome do Linux, Alt+1…8 trocam de aba e devem tomar a tecla antes da
   página (no Firefox é Alt+Shift+1/2, sem colisão). Anotar aqui o resultado para a 4.6.
+- R2 (2026-11-17): a razão de contraste do modo é conferida por teste (77 pares de tokens: 68 de texto ≥ 7:1 e 9 de foco e bordas ≥ 3:1),
+  não por ferramenta externa. Ficaram de fora a tela de falha geral (`global-error.tsx`, que tem `<html>` próprio) e
+  os e-mails. O botão depende de JavaScript; sem ele, o modo ainda chega por `prefers-contrast: more`. Selos com
+  fundo suave ficam só com o texto colorido no modo (sem contorno), o que basta para a legibilidade do critério (b).

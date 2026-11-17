@@ -206,6 +206,7 @@ Para garantir credibilidade imediata entre alunos e professores e fugir completa
 ### 5.1. Acessibilidade (RNF02 do TCC, eMAG)
 
 * **Links de salto e teclas de atalho (D52):** "Pular para o conteúdo" e "Pular para o menu" são os primeiros elementos focáveis de toda página, aparecem só ao receber foco e têm as teclas de atalho do eMAG (1 para o conteúdo, 2 para o menu).
+* **Alto contraste (D53):** o botão "Alto contraste" no rodapé de toda página troca a paleta por fundo preto, texto branco e amarelo nos destaques e no foco (texto com razão ≥ 7:1). A escolha vale para as próximas visitas, já renderizada pelo servidor; sem escolha salva, o site segue o pedido de mais contraste do sistema operacional.
 
 ---
 

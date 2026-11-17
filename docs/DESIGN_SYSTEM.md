@@ -13,7 +13,8 @@ pílulas, creme quente com amarelo forte), nunca a marca, a fonte ou o amarelo d
   (prazo, bolsa, horas, requisitos) aparece em etiquetas escaneáveis.
 - **Cor com função:** amarelo para a ação principal e o estado ativo; rosa para "filtrando" e "abre em"; verde para
   bolsa e sucesso; laranja para prazo curto; vermelho para erro e ação destrutiva; uma cor por categoria de projeto.
-- **Amarelo nunca é texto.** Texto sobre amarelo é sempre `ink`. Links são `ink` sublinhados.
+- **Amarelo nunca é texto.** Texto sobre amarelo é sempre `on-ipe` (a própria `ink`; preto no alto contraste).
+  Links são `ink` sublinhados.
 - **Uma casca só:** toda página parte de `max-w-[1320px]` com 16/24px de margem (`<Shell>`).
 - **Sem fonte mono na interface:** números usam `tabular-nums`.
 
@@ -35,11 +36,18 @@ pílulas, creme quente com amarelo forte), nunca a marca, a fonte ou o amarelo d
 | `money-soft` / `money-ink` | `#e7f3e5` / `#1e5a33` | etiqueta de bolsa, "Candidatura enviada", status ativo |
 | `urgent-soft` / `urgent-ink` | `#fff0e0` / `#a24b00` | prazo em até 3 dias |
 | `danger-soft` / `danger-ink` | `#fdecea` / `#b42318` | erros, alertas e botão destrutivo |
+| `danger-soft-hover` / `ipe-soft-hover` | `#fbdcd8` / `#f8e6b4` | hover do botão destrutivo / do fechar da dica |
+| `chip` | `#ece7dd` | contadores das abas e das colunas do Kanban |
+| `line-soft` | `#f0ebe2` | divisória do rodapé dos cards |
+| `verified` | `#2350b5` | selo "Verificado" do projeto |
+| `on-ipe` | `ink` | texto e ícone sobre o amarelo |
+| `focus` | `ink` | contorno de foco (`outline-focus`) |
 
 Todos os pares de texto passam AA (≥ 4,5:1). A escala `stone-*` do Tailwind está remapeada para esses neutros
 quentes e `brand` aponta para `ink`, para código antigo não voltar ao cinza frio; código novo usa os tokens acima.
 
-**Cor por categoria** (`CATEGORY_COLORS` em `src/components/vitrine/project-tile.tsx`):
+**Cor por categoria** (variáveis `--cat-<x>-bg`/`-ink` no `globals.css`, lidas por `CATEGORY_COLORS` em
+`src/components/vitrine/project-tile.tsx`):
 
 | Categoria | Fundo | Tinta |
 | --- | --- | --- |
@@ -66,7 +74,8 @@ quentes e `brand` aponta para `ink`, para código antigo não voltar ao cinza fr
   e tags em pílula.
 - Sombra `shadow-card` (`0 1px 2px` + `0 4px 14px`, marrom a 5%) em cards brancos sem borda; `shadow-card-hover` no
   hover (com borda `line-strong`) e em diálogos. Nada de sombra dura.
-- Foco: contorno de 3px `ink` com afastamento de 2px em todo elemento interativo (global em `:focus-visible`).
+- Foco: contorno de 3px `focus` (a `ink`; amarelo no alto contraste) com afastamento de 2px em todo elemento
+  interativo (global em `:focus-visible`; nos componentes, `outline-focus`).
 - Movimento: entrada dos cards (`animate-card-in`, 280ms, ease-out exponencial) e a folha de filtros do celular;
   ambos desligados com `prefers-reduced-motion`.
 
@@ -93,9 +102,23 @@ quentes e `brand` aponta para `ink`, para código antigo não voltar ao cinza fr
 - **Abas de situação** (`SituationTabs`): links com `aria-current`, contador em pílula escura na aba ativa.
 - **Estados vazios** (`EmptyResults`): `none`, `tab` e `filtered`, sempre com uma ação.
 
-## 6. Regras que não mudam
+## 6. Alto contraste (D53)
+
+Botão "Alto contraste" no rodapé (`contrast-toggle.tsx`, `aria-pressed`). Liga `data-contrast="high"` no `<html>`,
+lido do cookie `vertice-contrast` pelo `RootLayout`; sem cookie, vale `@media (prefers-contrast: more)`.
+
+- **Paleta à moda do eMAG:** `ground` e `surface` pretos, `ink` branca, `ink-2`/`ink-3` quase brancas; o `ipe`
+  continua o mesmo amarelo, com `on-ipe` preto; `focus` vira o amarelo. Selos suaves (`*-soft`) ficam pretos e as
+  tintas (`*-ink`) clareiam; as categorias perdem o fundo e ganham contorno (`--tile-edge`) na cor clara da sigla;
+  as sombras (`--elev-card`) viram contorno de 1–2px; a sobreposição dos diálogos escurece (`bg-ground/85`).
+- **Razões:** texto ≥ 7:1, foco e bordas ≥ 3:1, conferidos em `tests/unit/contrast-tokens.test.ts`.
+- **Como manter:** cor nova entra como token no `:root` **e** no bloco de alto contraste (que se repete, igual, na
+  mídia `prefers-contrast`); nada de hex, `text-white` ou `bg-white` em componente. Ajuste pontual usa a variante
+  `contrast-more:` (ex.: borda no botão `secondary`).
+
+## 7. Regras que não mudam
 
 - Sem kicker (rótulo pequeno em caixa alta) acima de título; sem texto em gradiente; sem borda lateral colorida maior
   que 1px; sem sombra dura; sem emoji como ícone (só `lucide-react`).
 - Nenhuma página com rolagem horizontal a 360px.
-- Modo escuro segue fora do MVP (D28).
+- Modo escuro segue fora do MVP (D28); o alto contraste (D53) não é modo escuro.
