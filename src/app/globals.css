@@ -86,7 +86,7 @@
   --popover: var(--surface);
   --popover-foreground: var(--ink);
   --primary: var(--ipe);
-  --primary-foreground: var(--ink);
+  --primary-foreground: var(--on-ipe);
   --secondary: var(--fact);
   --secondary-foreground: var(--ink);
   --muted: var(--fact);
@@ -105,6 +105,8 @@
  * quem pede mais contraste ao sistema e não escolheu nada no botão; os dois precisam ficar iguais.
  */
 :root[data-contrast="high"] {
+  /* Controles nativos (ícone do calendário, "x" da busca, rolagem) desenhados para fundo escuro. */
+  color-scheme: dark;
   --ground: #000000;
   --surface: #000000;
   --surface-2: #121212;
@@ -130,6 +132,9 @@
   --verified: #a8c7ff;
   --on-ipe: #000000;
   --focus: var(--ipe);
+  /* Item realçado pelo teclado em menus e selects. */
+  --accent: var(--ipe);
+  --accent-foreground: var(--on-ipe);
   --elev-card: 0 0 0 1px var(--line);
   --elev-card-hover: 0 0 0 2px var(--line-strong);
   --cat-sci-bg: #000000;
@@ -162,6 +167,8 @@
 
 @media (prefers-contrast: more) {
   :root:not([data-contrast="normal"]) {
+    /* Controles nativos (ícone do calendário, "x" da busca, rolagem) desenhados para fundo escuro. */
+    color-scheme: dark;
     --ground: #000000;
     --surface: #000000;
     --surface-2: #121212;
@@ -187,6 +194,9 @@
     --verified: #a8c7ff;
     --on-ipe: #000000;
     --focus: var(--ipe);
+    /* Item realçado pelo teclado em menus e selects. */
+    --accent: var(--ipe);
+    --accent-foreground: var(--on-ipe);
     --elev-card: 0 0 0 1px var(--line);
     --elev-card-hover: 0 0 0 2px var(--line-strong);
     --cat-sci-bg: #000000;

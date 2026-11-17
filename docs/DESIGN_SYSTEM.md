@@ -110,7 +110,9 @@ lido do cookie `vertice-contrast` pelo `RootLayout`; sem cookie, vale `@media (p
 - **Paleta à moda do eMAG:** `ground` e `surface` pretos, `ink` branca, `ink-2`/`ink-3` quase brancas; o `ipe`
   continua o mesmo amarelo, com `on-ipe` preto; `focus` vira o amarelo. Selos suaves (`*-soft`) ficam pretos e as
   tintas (`*-ink`) clareiam; as categorias perdem o fundo e ganham contorno (`--tile-edge`) na cor clara da sigla;
-  as sombras (`--elev-card`) viram contorno de 1–2px; a sobreposição dos diálogos escurece (`bg-ground/85`).
+  as sombras (`--elev-card`) viram contorno de 1–2px; a sobreposição dos diálogos escurece (`bg-ground/85`); o item
+  realçado de menus e selects (`accent`) fica amarelo com `on-ipe`; `color-scheme: dark` desenha os controles nativos
+  (calendário, "x" da busca, rolagem) para fundo escuro.
 - **Razões:** texto ≥ 7:1, foco e bordas ≥ 3:1, conferidos em `tests/unit/contrast-tokens.test.ts`.
 - **Como manter:** cor nova entra como token no `:root` **e** no bloco de alto contraste (que se repete, igual, na
   mídia `prefers-contrast`); nada de hex, `text-white` ou `bg-white` em componente. Ajuste pontual usa a variante

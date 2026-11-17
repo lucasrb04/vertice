@@ -12,7 +12,7 @@ const buttonVariants = cva(
         outline:
           "border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2 aria-expanded:border-line-strong aria-expanded:bg-surface-2",
         ink: "border-ink bg-ink text-surface hover:bg-stone-800",
-        secondary: "bg-fact text-ink hover:bg-line aria-expanded:bg-line contrast-more:border-line",
+        secondary: "bg-fact text-ink hover:bg-line aria-expanded:bg-line contrast-more:border-line contrast-more:hover:bg-surface-2 contrast-more:aria-expanded:bg-surface-2",
         ghost: "text-ink hover:bg-fact aria-expanded:bg-fact",
         destructive:
           "border-danger-ink/25 bg-danger-soft text-danger-ink hover:border-danger-ink/45 hover:bg-danger-soft-hover",

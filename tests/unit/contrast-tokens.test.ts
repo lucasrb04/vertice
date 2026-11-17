@@ -21,10 +21,11 @@ function declarations(body: string): Map<string, string> {
 }
 
 const base = declarations(block(":root"));
-const high = declarations(block(':root[data-contrast="high"]'));
-const media = declarations(
-  block(':root:not([data-contrast="normal"])', css.indexOf("@media (prefers-contrast: more)")),
-);
+const highBody = block(':root[data-contrast="high"]');
+// lastIndexOf: a primeira ocorrência da mídia é a da variante contrast-more, no topo do arquivo.
+const mediaBody = block(':root:not([data-contrast="normal"])', css.lastIndexOf("@media (prefers-contrast: more)"));
+const high = declarations(highBody);
+const media = declarations(mediaBody);
 const palette = new Map([...base, ...high]);
 
 function resolve(name: string, vars = palette, seen: string[] = []): string {
@@ -65,6 +66,7 @@ const TEXT_PAIRS: [string, string][] = [
   ),
   ["--surface", "--ink"],
   ["--surface", "--stone-800"],
+  ["--accent-foreground", "--accent"],
   ["--on-ipe", "--ipe"],
   ["--on-ipe", "--ipe-hover"],
   ["--rosa-ink", "--rosa-soft"],
@@ -96,6 +98,7 @@ const NON_TEXT_PAIRS: [string, string][] = [
   ["--line-strong", "--surface"],
   ["--stone-200", "--surface"],
   ["--ipe", "--ground"],
+  ["--accent", "--surface"],
   ["--ink", "--ground"],
 ];
 
@@ -110,6 +113,11 @@ describe("tokens do alto contraste", () => {
 
   it("o bloco da mídia prefers-contrast é igual ao do botão", () => {
     expect(Object.fromEntries(media)).toEqual(Object.fromEntries(high));
+  });
+
+  it("os controles nativos usam o esquema escuro nos dois blocos", () => {
+    expect(highBody).toMatch(/color-scheme:\s*dark;/);
+    expect(mediaBody).toMatch(/color-scheme:\s*dark;/);
   });
 
   it("o foco sai da tinta e vai para o amarelo", () => {

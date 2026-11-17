@@ -148,8 +148,9 @@ export default function PrivacidadePage() {
 
         <Section title="Cookies">
           <p>
-            Usamos apenas o cookie de sessão necessário para manter você conectado. Não há cookies de publicidade ou de
-            análise.
+            Usamos o cookie de sessão necessário para manter você conectado e dois cookies de preferência, sem dado
+            pessoal: um guarda se o alto contraste está ligado e o outro, se você fechou a dica para quem publica. Não
+            há cookies de publicidade ou de análise.
           </p>
         </Section>
 

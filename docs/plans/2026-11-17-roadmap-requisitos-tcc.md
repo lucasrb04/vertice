@@ -348,7 +348,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
 | 2026-11-17 | R1 | 46 / 342 | — | 13 / 108 | +7 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`, 2 deles de regressão pedidos na revisão de código); integração não muda (só layout). |
-| 2026-11-17 | R2 | 48 / 425 | 37 / 369 | 14 / 111 | +83 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 77 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
+| 2026-11-17 | R2 | 48 / 428 | 37 / 369 | 14 / 111 | +86 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 79 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -361,7 +361,10 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   `keyboard.press` do Playwright envia o evento sem o caractere e o Chromium não reconhece a tecla.
   **A conferir à mão:** no Chrome do Linux, Alt+1…8 trocam de aba e devem tomar a tecla antes da
   página (no Firefox é Alt+Shift+1/2, sem colisão). Anotar aqui o resultado para a 4.6.
-- R2 (2026-11-17): a razão de contraste do modo é conferida por teste (77 pares de tokens: 68 de texto ≥ 7:1 e 9 de foco e bordas ≥ 3:1),
+- R2 (2026-11-17): a razão de contraste do modo é conferida por teste (79 pares de tokens: 69 de texto ≥ 7:1 e 10 de foco e bordas ≥ 3:1),
   não por ferramenta externa. Ficaram de fora a tela de falha geral (`global-error.tsx`, que tem `<html>` próprio) e
   os e-mails. O botão depende de JavaScript; sem ele, o modo ainda chega por `prefers-contrast: more`. Selos com
   fundo suave ficam só com o texto colorido no modo (sem contorno), o que basta para a legibilidade do critério (b).
+- R2 (2026-11-17), da revisão de código: o eMAG sugere o alto contraste na barra do topo, junto dos atalhos; no
+  rodapé, quem tem baixa visão atravessa a página ainda sem o modo (por teclado, Shift+Tab a partir do início chega
+  nele). Pendência: um terceiro link de salto "Alto contraste" que leve ao botão. Avaliar na R3 ou citar na 4.6.

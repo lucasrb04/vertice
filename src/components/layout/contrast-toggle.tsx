@@ -18,6 +18,8 @@ function subscribe(onChange: () => void) {
  */
 export function ContrastToggle({ initial }: { initial: Contrast | null }) {
   const [choice, setChoice] = useState(initial);
+  // No servidor a mídia é desconhecida: sem cookie e com o sistema pedindo mais contraste, a página já chega no modo
+  // (pelo CSS) e só o aria-pressed passa a true depois da hidratação.
   const systemPrefersMore = useSyncExternalStore(
     subscribe,
     () => window.matchMedia(PREFERS_MORE).matches,

@@ -24,6 +24,8 @@ test("o botão liga o modo, que persiste ao recarregar e já abre assim nas outr
   await expect(html(page)).toHaveAttribute("data-contrast", "high");
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
   expect(await bodyBackground(page)).toBe(BLACK);
+  // Controles nativos (calendário, rolagem) no esquema escuro, para não sumirem no fundo preto.
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
   expect(await contrastCookie(page)).toBe("high");
 
   // O servidor já manda o HTML no modo (sem piscar).
