@@ -27,9 +27,16 @@ export async function SiteHeader() {
   return (
     <header className="pt-3 sm:pt-5">
       <Shell>
-        <div className="flex min-h-[68px] items-center gap-2 rounded-2xl bg-surface py-2.5 pr-2.5 pl-3.5 shadow-card sm:gap-3 sm:rounded-[20px] sm:px-4">
+        {/* A barra inteira é o menu: os links do meio somem no celular, e o "Pular para o menu" precisa de um
+            destino visível em toda largura. */}
+        <nav
+          id="menu"
+          aria-label="Principal"
+          tabIndex={-1}
+          className="flex min-h-[68px] items-center gap-2 rounded-2xl bg-surface py-2.5 pr-2.5 pl-3.5 shadow-card outline-none sm:gap-3 sm:rounded-[20px] sm:px-4"
+        >
           <Brand className="mr-auto sm:mr-3" />
-          <nav aria-label="Principal" className="hidden items-center gap-2 sm:flex sm:flex-1">
+          <div className="hidden items-center gap-2 sm:flex sm:flex-1">
             <NavPill href="/" label="Processos" />
             {/* Para todos: quem publica pesa igual a quem procura. Sem sessão, /publicar leva ao login e volta. */}
             <NavPill
@@ -37,7 +44,7 @@ export async function SiteHeader() {
               label="Publicar processo"
               className={user ? "hidden min-[1100px]:inline-flex" : undefined}
             />
-          </nav>
+          </div>
           {user ? (
             <div className="flex items-center gap-2">
               <NavPill
@@ -56,7 +63,7 @@ export async function SiteHeader() {
               Entrar
             </Link>
           )}
-        </div>
+        </nav>
       </Shell>
     </header>
   );

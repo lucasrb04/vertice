@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SkipLinks } from "@/components/layout/skip-links";
 import "./globals.css";
 
 const heading = Bricolage_Grotesque({
@@ -20,8 +21,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${heading.variable} ${sans.variable} h-full`}>
       <body className="flex min-h-full flex-col">
+        <SkipLinks />
         <SiteHeader />
-        <main className="flex-1">{children}</main>
+        {/* tabIndex -1: destino do link de salto; o foco aqui só marca o ponto de partida do próximo Tab. */}
+        <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+          {children}
+        </main>
         <SiteFooter />
       </body>
     </html>
