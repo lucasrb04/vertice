@@ -22,7 +22,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 
 | Rodada | Item | Requisito | Tamanho | Depende de | Spec | Plano | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| R0 | Linha de base | — | P | — | — | — | pendente |
+| R0 | Linha de base | — | P | — | — | — | feito (2026-11-17) |
 | R1 | V1 Links de salto e atalhos | RNF02 | P | R0 | | | pendente |
 | R2 | V2 Alto contraste | RNF02 | P/M | R1 | | | pendente |
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | | | pendente |
@@ -346,8 +346,12 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 
 | Data | Rodada | Unidade (arquivos/testes) | Integração (arquivos/testes) | E2E (arquivos/testes) | Observações |
 | --- | --- | --- | --- | --- | --- |
-| | R0 | | | | |
+| 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
--
+- R0 (2026-11-17): nenhuma falha antiga; R1–R8 partem de suítes 100% verdes.
+- R0 (2026-11-17): `pnpm audit --prod` aponta 2 avisos moderados no `next` 16.4.3 (vazamento entre
+  *root params*), corrigidos a partir do 16.4.5, além de avisos em dependências transitivas
+  (`picomatch`, alto, sem versão corrigida). Fora do escopo da R0; decidir se a atualização do Next
+  entra antes da R1.
