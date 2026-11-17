@@ -100,6 +100,9 @@ quentes e `brand` aponta para `ink`, para código antigo não voltar ao cinza fr
   folha modal que sobe de baixo (só com JavaScript, via `@custom-variant scripting`). "Filtrando por" em rosa só com
   algo ativo; grupos em `<details>` com contador amarelo.
 - **Abas de situação** (`SituationTabs`): links com `aria-current`, contador em pílula escura na aba ativa.
+- **Confirmação antes de gravar** (`ConfirmSubmitDialog`, D54): `AlertDialog` com título "Confirmar…", descrição
+  curta, resumo em lista (`dl` sobre `surface-2`; textos livres com rolagem própria), aviso do que não se desfaz e
+  rodapé "Voltar" (foco inicial) + "Confirmar e enviar/publicar" (amarelo). Rola por inteiro em telas baixas.
 - **Estados vazios** (`EmptyResults`): `none`, `tab` e `filtered`, sempre com uma ação.
 
 ## 6. Alto contraste (D53)

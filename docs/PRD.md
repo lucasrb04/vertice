@@ -207,6 +207,8 @@ Para garantir credibilidade imediata entre alunos e professores e fugir completa
 
 * **Links de salto e teclas de atalho (D52):** "Pular para o conteúdo" e "Pular para o menu" são os primeiros elementos focáveis de toda página, aparecem só ao receber foco e têm as teclas de atalho do eMAG (1 para o conteúdo, 2 para o menu).
 * **Alto contraste (D53):** o botão "Alto contraste" no rodapé de toda página troca a paleta por fundo preto, texto branco e amarelo nos destaques e no foco (texto com razão ≥ 7:1). A escolha vale para as próximas visitas, já renderizada pelo servidor; sem escolha salva, o site segue o pedido de mais contraste do sistema operacional.
+* **Confirmação antes do envio (D54):** a candidatura e a publicação de processo mostram um resumo do que vai ser enviado ou ficar público e só gravam depois de "Confirmar e enviar" / "Confirmar e publicar"; "Voltar" não grava nada. Dados com erro não abrem o diálogo: os erros aparecem nos campos, como antes.
+* **Verificação automática e zoom (D55):** as sete páginas principais passam no axe-core (WCAG 2.0/2.1 A e AA), também no alto contraste, e funcionam com zoom de 200% sem rolagem horizontal.
 
 ---
 

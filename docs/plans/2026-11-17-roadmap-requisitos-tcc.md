@@ -25,7 +25,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | R0 | Linha de base | — | P | — | — | — | feito (2026-11-17) |
 | R1 | V1 Links de salto e atalhos | RNF02 | P | R0 | `2026-11-17-atalhos-acessibilidade-design.md` | `2026-11-17-atalhos-acessibilidade.md` | feito (2026-11-17) |
 | R2 | V2 Alto contraste | RNF02 | P/M | R1 | `2026-11-17-alto-contraste-design.md` | `2026-11-17-alto-contraste.md` | feito (2026-11-17) |
-| R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | | | pendente |
+| R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | `2026-11-17-axe-zoom-confirmacao-design.md` | `2026-11-17-axe-zoom-confirmacao.md` | feito (2026-11-17) |
 | R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | | | pendente |
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | | | pendente |
 | R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | | | pendente |
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D54**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D56**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
@@ -349,6 +349,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-17 | R0 | 46 / 342 | 37 / 369 | 12 / 101 | Tudo aprovado na primeira execução das três suítes; lint sem erros (1 aviso de `<img>` em `user-menu.tsx`); `tsc` limpo. |
 | 2026-11-17 | R1 | 46 / 342 | — | 13 / 108 | +7 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`, 2 deles de regressão pedidos na revisão de código); integração não muda (só layout). |
 | 2026-11-17 | R2 | 48 / 428 | 37 / 369 | 14 / 111 | +86 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 79 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
+| 2026-11-17 | R3 | 50 / 435 | 37 / 369 | 16 / 134 | +7 de unidade (resumos da confirmação) e +23 de ponta a ponta: `acessibilidade-axe.spec.ts` (14: sete páginas × dois modos de cor), `zoom-200.spec.ts` (7) e 2 casos "Voltar não grava nada"; `candidatura`, `publicar`, `painel-projeto` e `paginas-publicas` passam pelo diálogo. |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -368,3 +369,8 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 - R2 (2026-11-17), da revisão de código: o eMAG sugere o alto contraste na barra do topo, junto dos atalhos; no
   rodapé, quem tem baixa visão atravessa a página ainda sem o modo (por teclado, Shift+Tab a partir do início chega
   nele). Pendência: um terceiro link de salto "Alto contraste" que leve ao botão. Avaliar na R3 ou citar na 4.6.
+- R3 (2026-11-17): o axe-core (WCAG 2.0/2.1 A e AA) achou uma só violação nas sete páginas, `label-content-name-mismatch`
+  (*serious*) no menu da conta, cujo `aria-label` não continha as iniciais visíveis do avatar; corrigida, sem lista de
+  exceções. O zoom de 200% (640 px de largura) já passava em todas as páginas, sem correção. O axe também roda no
+  alto contraste e com os diálogos de confirmação abertos. A edição de processo publicado não pede confirmação (não
+  publica nada novo). O link de salto para o alto contraste, sugerido na R2, ficou de fora.
