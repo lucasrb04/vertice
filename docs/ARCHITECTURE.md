@@ -905,7 +905,7 @@ O comando `pnpm db:seed` deve ser idempotente (`onConflictDoNothing`) e popular:
 | `RESEND_API_KEY` | Obrigatória em produção; fora dela, vazia desativa o envio |
 | `EMAIL_FROM` | Obrigatória em produção; remetente em domínio verificado no Resend |
 
-Os e-mails são transacionais (sem link de descadastro).
+Os e-mails transacionais não têm link de descadastro; os alertas (abaixo) têm.
 
 ### Alertas de processos compatíveis
 

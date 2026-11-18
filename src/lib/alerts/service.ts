@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { createElement } from "react";
 import { db } from "@/db";
 import {
@@ -29,7 +29,9 @@ export const ALERT_MIN_SCORE = 80; // Faixa alta (D12)
 export const ALERT_WINDOW_HOURS = 72;
 export const ALERT_MAX_PER_EMAIL = 5;
 export const ALERT_MAX_PER_DAY = 10;
-export const ALERT_MAX_EMAILS_PER_RUN = 50; // O plano gratuito do Resend aceita 100 por dia, com os transacionais
+// Teto global em 24 h, somando as execuções: o plano gratuito do Resend aceita 100 e-mails por dia, e o resto da
+// cota fica para os transacionais (candidatura, mudança de etapa, revisão), que não podem falhar por causa dos alertas.
+export const ALERT_MAX_EMAILS_PER_DAY = 50;
 
 const HOUR_MS = 3_600_000;
 
@@ -62,6 +64,17 @@ export async function sendOpportunityAlerts(opts: { now?: Date } = {}): Promise<
     );
   result.candidates = candidates.length;
   if (candidates.length === 0) return result;
+
+  // Cada execução grava o mesmo `sent_at` em todos os pares de uma pessoa: um e-mail = um par (user_id, sent_at).
+  const since = new Date(now.getTime() - 24 * HOUR_MS);
+  const [{ emailsToday }] = await db
+    .select({
+      emailsToday: sql<number>`count(distinct (${opportunityAlertDeliveries.userId}, ${opportunityAlertDeliveries.sentAt}))::int`,
+    })
+    .from(opportunityAlertDeliveries)
+    .where(gt(opportunityAlertDeliveries.sentAt, since));
+  const budget = ALERT_MAX_EMAILS_PER_DAY - emailsToday;
+  if (budget <= 0) return result;
 
   const subscribers = await db
     .select({ id: users.id, name: users.name, email: users.email, institutionId: users.institutionId })
@@ -108,23 +121,20 @@ export async function sendOpportunityAlerts(opts: { now?: Date } = {}): Promise<
     db
       .select({ userId: opportunityAlertDeliveries.userId, total: count() })
       .from(opportunityAlertDeliveries)
-      .where(
-        and(
-          inArray(opportunityAlertDeliveries.userId, userIds),
-          gt(opportunityAlertDeliveries.sentAt, new Date(now.getTime() - 24 * HOUR_MS)),
-        ),
-      )
+      .where(and(inArray(opportunityAlertDeliveries.userId, userIds), gt(opportunityAlertDeliveries.sentAt, since)))
       .groupBy(opportunityAlertDeliveries.userId),
   ]);
   const memberOf = new Set(members.map((m) => pairKey(m.userId, m.projectId)));
   const skip = new Set([...applied, ...delivered].map((r) => pairKey(r.userId, r.opportunityId)));
   const sentToday = new Map(recent.map((r) => [r.userId, r.total]));
+  // Quando o teto aperta, quem recebeu menos nas últimas 24 h vem antes; empate pela ordem estável do id.
+  const queue = [...recipients].sort((a, b) => (sentToday.get(a.id) ?? 0) - (sentToday.get(b.id) ?? 0));
 
   const env = getEnv();
   const profileUrl = new URL("/perfil", env.NEXT_PUBLIC_APP_URL).toString();
 
-  for (const recipient of recipients) {
-    if (result.emails + result.failed >= ALERT_MAX_EMAILS_PER_RUN) break;
+  for (const recipient of queue) {
+    if (result.emails + result.failed >= budget) break;
     const room = Math.min(ALERT_MAX_PER_EMAIL, ALERT_MAX_PER_DAY - (sentToday.get(recipient.id) ?? 0));
     if (room <= 0) continue;
     const student = students.get(recipient.id)!;
@@ -161,7 +171,7 @@ export async function sendOpportunityAlerts(opts: { now?: Date } = {}): Promise<
       url: new URL(`/processo/${p.slug}`, env.NEXT_PUBLIC_APP_URL).toString(),
       score: p.match.score,
       deadline: deadlineDate(p.deadlineAt),
-      reasons: p.match.reasons.map((r) => r.text),
+      reasons: p.match.reasons,
     }));
     const ok = await sendEmail({
       to: recipient.email,

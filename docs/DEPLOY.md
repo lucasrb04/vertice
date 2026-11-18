@@ -207,7 +207,7 @@ Para rodar à mão:
 
 ```bash
 ssh vertice
-cd /opt/vertice && sudo -u deploy env IMAGE_TAG=$(cat RELEASE) docker compose -f compose.prod.yml --env-file .env -p vertice run --rm migrate jobs:alerts
+sudo -u deploy sh -c 'cd /opt/vertice && IMAGE_TAG=$(cat RELEASE) docker compose -f compose.prod.yml --env-file .env -p vertice run --rm migrate jobs:alerts'
 ```
 
 Sem `RESEND_API_KEY` o envio é ignorado e as reservas são desfeitas (`falhas` conta cada pessoa). O descadastro não

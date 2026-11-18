@@ -19,6 +19,17 @@ async function renderEmail({ react }: EmailInput): Promise<{ html: string; text:
   return { html, text };
 }
 
+/** Corpo da requisição ao provedor; `headers` só quando pedidos (ex.: `List-Unsubscribe` dos alertas). */
+async function envelope(from: string, input: EmailInput) {
+  return {
+    from,
+    to: input.to,
+    subject: input.subject,
+    ...(input.headers ? { headers: input.headers } : {}),
+    ...(await renderEmail(input)),
+  };
+}
+
 /** Limite do provedor: recusa antes de enviar, então repetir uma vez não duplica nada. */
 async function retryingRateLimit<R extends { error: { name: string } | null }>(call: () => Promise<R>): Promise<R> {
   const first = await call();
@@ -35,13 +46,7 @@ export async function sendEmail(input: EmailInput, env: Env = getEnv()): Promise
   const config = configured(env);
   if (!config) return false;
   try {
-    const body = {
-      from: config.from,
-      to: input.to,
-      subject: input.subject,
-      ...(input.headers ? { headers: input.headers } : {}),
-      ...(await renderEmail(input)),
-    };
+    const body = await envelope(config.from, input);
     const client = new Resend(config.apiKey);
     const { error } = await retryingRateLimit(() => client.emails.send(body));
     if (error) {
@@ -68,7 +73,7 @@ export async function sendEmailBatch(inputs: EmailInput[], env: Env = getEnv()):
     const rendered = await Promise.all(
       inputs.map(async (input) => {
         try {
-          return { from: config.from, to: input.to, subject: input.subject, ...(await renderEmail(input)) };
+          return await envelope(config.from, input);
         } catch {
           console.error("[email] falha ao montar um e-mail do lote");
           return null;

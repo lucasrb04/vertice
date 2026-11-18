@@ -17,7 +17,7 @@ sem repetição, com descadastro em um clique e sem login.
 ## Global Constraints
 
 - Limiar: `score >= 80` (D12). Janela: processos com `created_at` nas últimas **72 h**.
-- Limites: **5** processos por e-mail; **10** processos alertados por pessoa em 24 h; **50** e-mails por execução.
+- Limites: **5** processos por e-mail; **10** processos alertados por pessoa em 24 h; **50** e-mails de alerta em 24 h no total (ajustado na revisão: antes era por execução).
 - Token: `base64url(userId) + "." + base64url(HMAC-SHA256(key, "unsubscribe:v1:" + userId))`, chave
   `HKDF-SHA256(BETTER_AUTH_SECRET, salt vazio, info "vertice-unsubscribe-v1", 32 bytes)`; sem expiração;
   comparação em tempo constante.

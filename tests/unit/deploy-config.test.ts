@@ -71,9 +71,9 @@ describe("Caddyfile", () => {
     expect(caddyfile).toMatch(/^www\.\{\$APP_DOMAIN\} \{\n\tredir https:\/\/\{\$APP_DOMAIN\}\{uri\} permanent\n\}$/m);
   });
 
-  it("registra os acessos sem o código e o state do OAuth na URL", () => {
+  it("registra os acessos sem o código e o state do OAuth nem o token de descadastro na URL", () => {
     expect(caddyfile).toMatch(/^\s+log \{$/m);
-    expect(caddyfile).toMatch(/request>uri query \{\s+delete code\s+delete state\s+\}/);
+    expect(caddyfile).toMatch(/request>uri query \{\s+delete code\s+delete state\s+delete token\s+\}/);
   });
 });
 

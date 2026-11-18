@@ -11,6 +11,7 @@ import { tagCreationLimiter } from "@/lib/security/rate-limit";
 import { resetDb } from "../helpers/db";
 import {
   addMember,
+  mkCourse,
   mkForeignInstitution,
   mkOpportunity,
   mkProject,
@@ -238,11 +239,57 @@ describe("limites", () => {
     expect(await sendOpportunityAlerts()).toMatchObject({ emails: 1, opportunities: 1 });
   });
 
-  it("até 50 e-mails por execução", async () => {
+  it("até 50 e-mails em 24 h, somando as execuções", async () => {
     await compatibleProcess();
     for (let i = 0; i < 51; i++) await subscriber();
     expect((await sendOpportunityAlerts()).emails).toBe(50);
+    expect((await sendOpportunityAlerts()).emails).toBe(0);
+    expect(new Set(recipients()).size).toBe(50);
+    // Passadas 24 h da primeira execução, o teto volta e o último recebe (o processo ainda está na janela).
+    expect((await sendOpportunityAlerts({ now: new Date(Date.now() + 25 * HOUR) })).emails).toBe(1);
+  });
+
+  it("o teto diário conta e-mails, não processos, e vale para todas as pessoas", async () => {
+    // 48 e-mails nas últimas 24 h (um deles com dois processos): sobram 2 para esta execução.
+    const project = await mkProject();
+    const old = await mkOpportunity(project.id, { createdAt: new Date(Date.now() - 100 * HOUR) });
+    const extra = await mkOpportunity(project.id, { createdAt: new Date(Date.now() - 100 * HOUR) });
+    const sentAt = new Date(Date.now() - 2 * HOUR);
+    for (let i = 0; i < 48; i++) {
+      const user = await mkUser(`antigo${seq++}@unifei.edu.br`);
+      await db.insert(opportunityAlertDeliveries).values({ userId: user.id, opportunityId: old.id, sentAt });
+      if (i === 0)
+        await db.insert(opportunityAlertDeliveries).values({ userId: user.id, opportunityId: extra.id, sentAt });
+    }
+    await compatibleProcess();
+    for (let i = 0; i < 3; i++) await subscriber();
+    expect((await sendOpportunityAlerts()).emails).toBe(2);
+  });
+
+  it("quem recebeu menos nas últimas 24 h vem antes quando o teto aperta", async () => {
+    const project = await mkProject();
+    const others = [];
+    for (let i = 0; i < 48; i++) others.push(await mkUser(`cota${seq++}@unifei.edu.br`));
+    const old = await mkOpportunity(project.id, { createdAt: new Date(Date.now() - 100 * HOUR) });
+    const sentAt = new Date(Date.now() - 2 * HOUR);
+    for (const user of others)
+      await db.insert(opportunityAlertDeliveries).values({ userId: user.id, opportunityId: old.id, sentAt });
+    // 48 + 1 e-mails hoje: sobra 1. Duas pessoas compatíveis: a que já recebeu um alerta hoje fica para depois.
+    const veteran = await subscriber();
+    const newcomer = await subscriber();
+    const old2 = await mkOpportunity(project.id, { createdAt: new Date(Date.now() - 100 * HOUR) });
+    await db.insert(opportunityAlertDeliveries).values({ userId: veteran.id, opportunityId: old2.id, sentAt });
+    await compatibleProcess();
     expect((await sendOpportunityAlerts()).emails).toBe(1);
-    expect(new Set(recipients()).size).toBe(51);
+    expect(recipients()).toEqual([newcomer.email]);
+  });
+
+  it("aviso do motor vai marcado como atenção no e-mail", async () => {
+    const course = await mkCourse("FIS", "Física");
+    await compatibleProcess({ targetCourseIds: [course.id] });
+    await subscriber();
+    await sendOpportunityAlerts();
+    const html = await render(sent[0]!.react);
+    expect(html).toContain("Atenção: Aberto só a alguns cursos. Informe o seu no perfil para conferir.");
   });
 });

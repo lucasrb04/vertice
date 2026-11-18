@@ -20,9 +20,10 @@ O e-mail traz o descadastro em um clique (RFC 8058) e um link que desliga os ale
    enviar e só envia o que conseguiu reservar: duas execuções simultâneas não duplicam. Se o provedor recusar, a
    reserva é apagada e o processo volta a ser candidato na execução seguinte (ainda dentro da janela).
 3. **Limites (D63).** Um e-mail por pessoa por execução, com **até 5 processos** (os de maior score; o resto espera a
-   próxima hora). No máximo **10 processos alertados por pessoa em 24 h** e **50 e-mails por execução** (o plano
-   gratuito do Resend aceita 100 por dia, divididos com os e-mails transacionais). Envio em sequência, que já repete
-   uma vez em `rate_limit_exceeded` (`sendEmail`).
+   próxima hora). No máximo **10 processos alertados por pessoa em 24 h** e **50 e-mails de alerta em 24 h no total**
+   (o plano gratuito do Resend aceita 100 por dia; a outra metade fica para os transacionais). Quando o teto aperta,
+   quem recebeu menos alertas nas últimas 24 h vem antes. Envio em sequência, que já repete uma vez em
+   `rate_limit_exceeded` (`sendEmail`).
 4. **Descadastro (D64).** Token `base64url(userId).base64url(HMAC-SHA256)` sobre `"unsubscribe:v1:" + userId`, com
    chave derivada por HKDF do `BETTER_AUTH_SECRET` (rótulo `vertice-unsubscribe-v1`). **Sem segredo novo**: o
    `deploy.sh` não se atualiza sozinho e a lista de chaves do `.env` é fechada; a derivação separa o uso da chave.
@@ -78,7 +79,7 @@ Linha do cron (instalada à mão, como a do backup):
 | --- | --- |
 | a) quem optou e tem score ≥ 80 recebe; quem não optou não recebe | integração `alerts-service.test.ts`: opt-in × sem opt-in com o mesmo perfil; score 80 recebe e 79 não (mesmo processo, perfis que diferem por uma tag); banido, membro do projeto, candidato e outra instituição não recebem; processo oculto pela moderação, encerrado ou criado há mais de 72 h não alerta; e-mail traz motivos, link e cabeçalhos |
 | b) o link de descadastro desliga os alertas sem login | unidade `unsubscribe-token.test.ts` (válido, adulterado, de outro usuário, malformado); integração da rota POST (200 desliga, 400 não mexe) e de `disableEmailAlerts`; e2e `descadastro.spec.ts` sem sessão (GET não desliga; botão desliga; token inválido mostra o erro; axe) |
-| c) o mesmo processo não gera alerta duplicado | integração: segunda execução não reenvia; falha do provedor libera a reserva e a execução seguinte envia; limites de 5 por e-mail, 10 por dia e 50 por execução |
+| c) o mesmo processo não gera alerta duplicado | integração: segunda execução não reenvia; falha do provedor libera a reserva e a execução seguinte envia; limites de 5 por e-mail, 10 por pessoa por dia e 50 e-mails por dia no total |
 
 ## 6. Fora do escopo
 

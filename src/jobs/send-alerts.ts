@@ -8,9 +8,12 @@ sendOpportunityAlerts()
       `[alertas] candidatos=${r.candidates} emails=${r.emails} processos=${r.opportunities} falhas=${r.failed}`,
     );
   })
-  .catch(() => {
-    // O erro do Drizzle traz os parâmetros da consulta (ids e e-mails): só o aviso.
-    console.error("[alertas] execução falhou");
+  .catch((err: unknown) => {
+    // O erro do Drizzle traz os parâmetros da consulta (ids e e-mails): só o tipo e o código (ex.: SQLSTATE,
+    // ECONNREFUSED), que bastam para o diagnóstico e não carregam dados pessoais.
+    const cause = (err as { cause?: { code?: unknown } })?.cause;
+    const code = (err as { code?: unknown })?.code ?? cause?.code;
+    console.error("[alertas] execução falhou", err instanceof Error ? err.name : typeof err, code ?? "");
     process.exitCode = 1;
   })
   .finally(() => closeDb());

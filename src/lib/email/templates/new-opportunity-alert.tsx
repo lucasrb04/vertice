@@ -1,4 +1,5 @@
 import { Link, Section, Text } from "@react-email/components";
+import type { MatchResult } from "@/lib/matching/engine";
 import { EmailLayout, linkStyle, paragraph } from "./layout";
 
 export type AlertItem = {
@@ -7,7 +8,7 @@ export type AlertItem = {
   url: string;
   score: number;
   deadline: string;
-  reasons: string[];
+  reasons: MatchResult["reasons"];
 };
 
 export type NewOpportunityAlertProps = {
@@ -40,8 +41,8 @@ export function NewOpportunityAlertEmail({ studentName, items, profileUrl, unsub
             {`${item.projectName} · ${item.score}% compatível · inscrições até ${item.deadline}`}
           </Text>
           {item.reasons.map((reason) => (
-            <Text key={reason} style={muted}>
-              {reason}
+            <Text key={reason.text} style={muted}>
+              {reason.type === "WARNING" ? `Atenção: ${reason.text}` : reason.text}
             </Text>
           ))}
         </Section>
