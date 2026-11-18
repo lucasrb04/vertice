@@ -1,5 +1,10 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+import { db } from "@/db";
+import { applications } from "@/db/schema";
 import { runSeed } from "@/db/seed";
+import { applyToOpportunity } from "@/lib/applications/service";
+import { calculateOpportunityMatch } from "@/lib/matching/engine";
 import { loadMatchOpportunities, loadMatchStudent, loadViewerMatchStudent } from "@/lib/matching/load";
 import { saveProfile } from "@/lib/profile/service";
 import { applicationLimiter, tagCreationLimiter } from "@/lib/security/rate-limit";
@@ -86,5 +91,42 @@ describe("loadMatchOpportunities", () => {
     });
     expect(map.get(b.id)).toMatchObject({ themes: [], desiredSkills: [], developedSkills: [] });
     expect((await loadMatchOpportunities([])).size).toBe(0);
+  });
+});
+
+describe("snapshot na candidatura", () => {
+  async function setup() {
+    const project = await mkProject({ category: "EXTENSION" });
+    const fis = await mkCourse("FIS", "Física");
+    const cco = await mkCourse("CCO", "Ciência da Computação");
+    const opp = await mkOpportunity(project.id, { internalSelectionEnabled: true, targetCourseIds: [fis.id] });
+    const ros = await mkTag("ROS");
+    await tagOpportunity(opp.id, ros.id, "DEVELOPED_SKILL");
+    return { opp, fis, cco, ros };
+  }
+  const snapshot = async (oppId: string) =>
+    (await db.select().from(applications).where(eq(applications.opportunityId, oppId)))[0].matchScoreSnapshot;
+
+  it("com perfil grava o score, usando o curso informado na candidatura (d)", async () => {
+    const { opp, fis, cco, ros } = await setup();
+    const user = await student();
+    // No perfil o curso é outro; a candidatura informa Física, que é a da vaga.
+    await saveProfile(user, { courseId: cco.id, wantToLearn: [{ id: ros.id }] });
+    await applyToOpportunity(user, { opportunitySlug: opp.slug, courseId: fis.id, currentSemester: 4 });
+
+    const expected = calculateOpportunityMatch(
+      (await loadMatchStudent(user.id))!,
+      (await loadMatchOpportunities([opp.id])).get(opp.id)!,
+    );
+    expect(expected.score).toBeGreaterThan(0);
+    expect(await snapshot(opp.id)).toBe(expected.score);
+    expect((await loadMatchStudent(user.id))?.courseId).toBe(fis.id);
+  });
+
+  it("sem perfil continua null (D45)", async () => {
+    const { opp, fis } = await setup();
+    const user = await student();
+    await applyToOpportunity(user, { opportunitySlug: opp.slug, courseId: fis.id, currentSemester: 4 });
+    expect(await snapshot(opp.id)).toBeNull();
   });
 });

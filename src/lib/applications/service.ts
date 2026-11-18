@@ -15,6 +15,8 @@ import { NotFoundError } from "@/lib/auth/errors";
 import type { AuthUser } from "@/lib/auth/guards";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { DomainError, fromZodError, RateLimitError } from "@/lib/domain-errors";
+import { calculateOpportunityMatch } from "@/lib/matching/engine";
+import { loadMatchOpportunities, loadMatchStudent } from "@/lib/matching/load";
 import { isOpportunityOpen, opensInFuture } from "@/lib/opportunities/status";
 import { publicOpportunitySql } from "@/lib/public/queries";
 import { lockProjectSearchDocuments } from "@/lib/search/index-documents";
@@ -130,6 +132,16 @@ export async function applyToOpportunity(
         .insert(studentProfiles)
         .values({ userId: user.id, ...profile, ...link })
         .onConflictDoUpdate({ target: studentProfiles.userId, set: { ...profile, ...link } });
+
+      // Snapshot da compatibilidade (D13), já com o curso que acabou de ser informado; sem perfil, null (D45).
+      const student = await loadMatchStudent(user.id, tx);
+      if (student) {
+        const matchInput = (await loadMatchOpportunities([opp.id], tx)).get(opp.id)!;
+        await tx
+          .update(applications)
+          .set({ matchScoreSnapshot: calculateOpportunityMatch(student, matchInput).score })
+          .where(eq(applications.id, app!.id));
+      }
 
       return { applicationId: app!.id, opportunitySlug: opp.slug };
     });
