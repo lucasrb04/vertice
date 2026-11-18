@@ -350,6 +350,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-17 | R1 | 46 / 342 | — | 13 / 108 | +7 testes de ponta a ponta (`acessibilidade-atalhos.spec.ts`, 2 deles de regressão pedidos na revisão de código); integração não muda (só layout). |
 | 2026-11-17 | R2 | 48 / 428 | 37 / 369 | 14 / 111 | +86 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 79 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
 | 2026-11-17 | R3 | 50 / 435 | 37 / 369 | 16 / 138 | +7 de unidade (resumos da confirmação) e +27 de ponta a ponta: `acessibilidade-axe.spec.ts` (16: oito telas × dois modos de cor), `zoom-200.spec.ts` (8), 2 casos "Voltar não grava nada" e o link http barrado no passo 1; `candidatura`, `publicar`, `painel-projeto` (duplicar até publicar) e `paginas-publicas` passam pelo diálogo. |
+| 2026-11-18 | R4 | 51 / 447 | 39 / 388 | 17 / 152 | +12 de unidade (`profile-validation.test.ts` com 9, `next-path.test.ts` com 3), +19 de integração (`profile-service.test.ts` com 16, `profile-migration.test.ts` com 3) e +14 de ponta a ponta (`onboarding.spec.ts`: perfil, onboarding, pular, `next` externo, links preservados, candidatura pré-preenchida, axe e 640 px em `/perfil` e nos 3 passos). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -377,3 +378,11 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   principal visível. O axe também roda no
   alto contraste e com os diálogos de confirmação abertos. A edição de processo publicado não pede confirmação (não
   publica nada novo). O link de salto para o alto contraste, sugerido na R2, ficou de fora.
+- R4 (2026-11-18): o critério (b) já valia antes da rodada (a candidatura pré-preenchia curso, período e link a partir
+  do perfil gravado por ela mesma); agora o perfil também nasce no onboarding ou em "Meu perfil", e o teste prova isso.
+  Quem se candidatou antes da R4 tinha `email_alerts_enabled = true` sem ter optado; a migration `0010` desligou essas
+  linhas (D56). O axe achou `aria-valid-attr-value` (*critical*) no campo de busca de tags, que existia desde a publicação
+  mas não era auditado (o bloco de tags fica fechado em `/publicar`): o `aria-controls` do cmdk apontava para uma lista
+  que não estava no DOM. Corrigido no próprio `TagCombobox`. Fica a limitação do cmdk de anunciar o campo sempre como
+  "expandido". O fluxo do primeiro login pelo Google (`newUserCallbackURL`) só é testado na função que monta os destinos:
+  o login de teste não passa pelo OAuth. Ficaram de fora (D58): bio, objetivo de carreira e indicador de completude.
