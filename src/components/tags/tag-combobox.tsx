@@ -1,7 +1,7 @@
 "use client";
 
 import { XIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { searchTagsAction } from "@/actions/tag.actions";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { normalizeTagSlug } from "@/lib/search/tags";
@@ -23,6 +23,7 @@ export function TagCombobox({
   max = 10,
   tagNames,
   errors = [],
+  itemExtra,
 }: {
   value: TagRef[];
   onChange: (refs: TagRef[]) => void;
@@ -31,6 +32,8 @@ export function TagCombobox({
   /** Nomes de exibição de tags existentes já escolhidas (id → nome). */
   tagNames?: Record<string, string>;
   errors?: string[];
+  /** Controle extra dentro de cada tag escolhida (ex.: o nível no perfil). */
+  itemExtra?: (ref: TagRef, name: string) => ReactNode;
 }) {
   const errorId = useId();
   const [query, setQuery] = useState("");
@@ -79,6 +82,7 @@ export function TagCombobox({
   const exact = results.find((r) => normalizeTagSlug(r.name) === termSlug);
   const visible = term ? results : [];
   const canCreate = term.length >= 2 && termSlug !== "" && !exact;
+  const open = term !== "" && (visible.length > 0 || canCreate);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") setNavigated(true);
@@ -112,6 +116,7 @@ export function TagCombobox({
                 className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pr-1 pl-2.5 text-sm text-ink"
               >
                 {name}
+                {itemExtra?.(ref, name)}
                 <button
                   type="button"
                   aria-label={`Remover ${name}`}
@@ -135,8 +140,9 @@ export function TagCombobox({
           aria-invalid={errors.length > 0 || undefined}
           aria-describedby={errors.length > 0 ? errorId : undefined}
         />
-        {term && (visible.length > 0 || canCreate) && (
-          <CommandList>
+        {/* A lista fica sempre no DOM (oculta quando vazia): o cmdk aponta `aria-controls` do campo para ela. */}
+        <CommandList hidden={!open}>
+          {open && (
             <CommandGroup>
               {visible.map((r) => (
                 <CommandItem key={r.id} value={`id:${r.id}`} onSelect={() => add({ id: r.id }, r)}>
@@ -149,8 +155,8 @@ export function TagCombobox({
                 </CommandItem>
               )}
             </CommandGroup>
-          </CommandList>
-        )}
+          )}
+        </CommandList>
       </Command>
       {errors.length > 0 && (
         <p id={errorId} className="text-sm text-danger-ink">
