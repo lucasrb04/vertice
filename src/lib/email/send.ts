@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { Resend } from "resend";
 import { type Env, getEnv } from "@/env";
 
-type EmailInput = { to: string; subject: string; react: ReactElement };
+type EmailInput = { to: string; subject: string; react: ReactElement; headers?: Record<string, string> };
 
 const RATE_LIMIT_RETRY_MS = 1000;
 
@@ -35,7 +35,13 @@ export async function sendEmail(input: EmailInput, env: Env = getEnv()): Promise
   const config = configured(env);
   if (!config) return false;
   try {
-    const body = { from: config.from, to: input.to, subject: input.subject, ...(await renderEmail(input)) };
+    const body = {
+      from: config.from,
+      to: input.to,
+      subject: input.subject,
+      ...(input.headers ? { headers: input.headers } : {}),
+      ...(await renderEmail(input)),
+    };
     const client = new Resend(config.apiKey);
     const { error } = await retryingRateLimit(() => client.emails.send(body));
     if (error) {

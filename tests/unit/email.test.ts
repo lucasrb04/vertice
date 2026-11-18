@@ -80,6 +80,14 @@ describe("sendEmail", () => {
     expect(arg).toMatchObject({ from: FROM, to: "aluno@unifei.edu.br", subject: "Assunto" });
     expect(arg.html).toContain("oi");
     expect(arg.text).toContain("oi");
+    expect(arg).not.toHaveProperty("headers");
+  });
+
+  it("repassa os cabeçalhos pedidos", async () => {
+    sendMock.mockResolvedValue({ data: { id: "1" }, error: null });
+    const headers = { "List-Unsubscribe": "<https://x/api/descadastro?token=t>" };
+    expect(await sendEmail({ ...msg(), headers }, withKey)).toBe(true);
+    expect(sendMock.mock.calls[0]![0].headers).toEqual(headers);
   });
 
   it("erro devolvido ou lançado pelo provedor vira false, sem dados do aluno no log", async () => {
