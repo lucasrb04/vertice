@@ -8,6 +8,8 @@ import { getEnv } from "@/env";
  * desliga os alertas, e o link de um e-mail antigo deve continuar funcionando.
  */
 
+export const INVALID_UNSUBSCRIBE_LINK = "Este link de descadastro não é válido.";
+
 const uuid = z.uuid();
 
 function key(secret: string): Buffer {
