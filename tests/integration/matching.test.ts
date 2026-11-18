@@ -5,7 +5,7 @@ import { applications } from "@/db/schema";
 import { runSeed } from "@/db/seed";
 import { applyToOpportunity } from "@/lib/applications/service";
 import { calculateOpportunityMatch, type MatchStudent } from "@/lib/matching/engine";
-import { loadMatchOpportunities, loadMatchStudent, loadViewerMatchStudent } from "@/lib/matching/load";
+import { findViewerMatch, loadMatchOpportunities, loadMatchStudent, loadViewerMatchStudent } from "@/lib/matching/load";
 import { saveProfile } from "@/lib/profile/service";
 import { PAGE_SIZE, searchOpportunities } from "@/lib/public/queries";
 import { parseVitrineParams } from "@/lib/public/search-params";
@@ -215,5 +215,37 @@ describe("vitrine com compatibilidade", () => {
   it("sort=match sem aluno cai no padrão", async () => {
     await setup();
     expect((await list({ sort: "match" }, null)).items.map((i) => i.title)).toEqual(["B", "C", "A"]);
+  });
+});
+
+describe("findViewerMatch", () => {
+  it("com perfil e processo aberto calcula; encerrado, nada", async () => {
+    const project = await mkProject();
+    const opp = await mkOpportunity(project.id);
+    const ros = await mkTag("ROS");
+    await tagOpportunity(opp.id, ros.id, "DEVELOPED_SKILL");
+    const user = await student();
+    await saveProfile(user, { wantToLearn: [{ id: ros.id }] });
+    expect(await findViewerMatch({ id: user.id }, opp.id, true)).toMatchObject({
+      showInvite: false,
+      match: { score: 60 },
+    });
+    expect(await findViewerMatch({ id: user.id }, opp.id, false)).toEqual({ showInvite: false, match: null });
+  });
+
+  it("sem perfil e processo aberto: convite", async () => {
+    const project = await mkProject();
+    const opp = await mkOpportunity(project.id);
+    const user = await student();
+    expect(await findViewerMatch({ id: user.id }, opp.id, true)).toEqual({ showInvite: true, match: null });
+    expect(await findViewerMatch({ id: user.id }, opp.id, false)).toEqual({ showInvite: false, match: null });
+  });
+
+  it("erro no cálculo não derruba nada: sem selo e sem convite", async () => {
+    const user = await student();
+    const ros = await mkTag("ROS");
+    await saveProfile(user, { wantToLearn: [{ id: ros.id }] });
+    // Id inválido faz o Postgres recusar a consulta das vagas.
+    expect(await findViewerMatch({ id: user.id }, "não-é-uuid", true)).toEqual({ showInvite: false, match: null });
   });
 });

@@ -171,6 +171,24 @@ describe("calculateOpportunityMatch", () => {
   });
 });
 
+describe("arredondamento", () => {
+  it("segue o round() da fórmula, sem o ruído do ponto flutuante", () => {
+    // 0.28 + 0.14 + 0.075 = 0.495 exato → 49.5 → 50 (MEDIUM); em float puro daria 49.4999… → 49.
+    const a = calculateOpportunityMatch(
+      student({ interests: [A, tag("Drones")], knownSkills: [{ ...PY, level: 1 }], prefersPaidScholarship: true }),
+      opportunity({ themes: [A], desiredSkills: [PY], scholarshipType: "VOLUNTARY" }),
+    );
+    expect(a.score).toBe(50);
+    expect(a.tier).toBe("MEDIUM");
+    // 0.45 + 0.20 · (0.5 + 0.125) = 0.575 → 57.5 → 58.
+    const b = calculateOpportunityMatch(
+      student({ wantToLearn: [ROS], preferredCategories: ["LAB_GROUP"], prefersPaidScholarship: true }),
+      opportunity({ developedSkills: [ROS], scholarshipType: "VOLUNTARY" }),
+    );
+    expect(b.score).toBe(58);
+  });
+});
+
 describe("matchTier", () => {
   it("HIGH ≥ 80, MEDIUM ≥ 50, LOW < 50 (D12)", () => {
     expect(matchTier(80)).toBe("HIGH");

@@ -84,7 +84,9 @@ test("sem perfil e visitante: sem selo e sem a ordenação por compatibilidade",
   await expect(page.getByRole("article").first()).toContainText("Processo qualquer");
 
   await page.goto(`/processo/${match.slug}`);
-  await expect(page.getByText("Monte seu perfil para ver a compatibilidade.")).toBeVisible();
+  await expect(
+    page.getByText("Adicione interesses ou habilidades ao seu perfil para ver a compatibilidade."),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Montar perfil" }).click();
   await expect(page).toHaveURL(/\/perfil$/);
 });

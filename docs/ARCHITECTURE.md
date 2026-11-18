@@ -629,10 +629,18 @@ export interface MatchResult {
 }
 ```
 
-Exemplos gerados automaticamente:
-* `POSITIVE`: *"Desenvolve **Visão Computacional** e **Python**, que você quer aprender."*
-* `POSITIVE`: *"Combina com seu conhecimento prévio em **Eletrônica**."*
-* `WARNING`: *"Vaga voluntária (você indicou preferência por bolsas remuneradas)."*
+Textos implementados (D59), no máximo 3, avisos primeiro:
+* `WARNING`: *"Voltado a outros cursos; confira no edital se o seu é aceito."* (Φ = 0.45)
+* `WARNING`: *"Aberto só a alguns cursos. Informe o seu no perfil para conferir."* (sem curso, vaga restrita)
+* `WARNING`: *"Vaga voluntária (você prefere bolsa remunerada)."*
+* `POSITIVE`: *"Desenvolve Visão Computacional e Python, que você quer aprender."*
+* `POSITIVE`: *"Pede Python, que você já sabe."*
+* `POSITIVE`: *"Combina com o que você marcou: Robótica."*
+* `POSITIVE`: *"Tem bolsa remunerada, como você prefere."*
+* `POSITIVE`: *"É de Extensão, um tipo de projeto que você procura."*
+
+O score é arredondado depois de cortar o ruído do ponto flutuante (6 casas), para `round()` seguir a conta feita à
+mão (49,5 → 50).
 
 ---
 

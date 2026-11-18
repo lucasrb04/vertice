@@ -106,7 +106,8 @@ export function calculateOpportunityMatch(student: MatchStudent, opportunity: Ma
   const phi = ineligible ? RESTRICTED_COURSE : 1;
 
   const raw = phi * (W_THEME * sTheme + W_SKILLS * sSkills + W_CONTEXT * sContext);
-  const score = Math.min(100, Math.max(0, Math.round(raw * 100)));
+  // Corta o ruído do ponto flutuante antes do round(): 0.28 + 0.14 + 0.075 dá 49.4999… em vez de 49.5.
+  const score = Math.min(100, Math.max(0, Math.round(Number((raw * 100).toFixed(6)))));
 
   const warnings: string[] = [];
   if (ineligible) warnings.push("Voltado a outros cursos; confira no edital se o seu é aceito.");

@@ -4,9 +4,16 @@ import { opportunities, opportunityTags, projects, studentProfiles, studentTags,
 import { UnauthorizedError } from "@/lib/auth/errors";
 import { resolveActiveUser } from "@/lib/auth/guards";
 import { getSessionUser } from "@/lib/auth/session";
+import { logError } from "@/lib/log";
 import type { ProjectCategory } from "@/lib/projects/labels";
 import type { ProficiencyLevel } from "@/lib/validation/profile";
-import { hasMatchProfile, type MatchOpportunity, type MatchStudent } from "./engine";
+import {
+  calculateOpportunityMatch,
+  hasMatchProfile,
+  type MatchOpportunity,
+  type MatchResult,
+  type MatchStudent,
+} from "./engine";
 
 /** Entradas do motor para o aluno; `null` sem perfil utilizável (nenhuma tag, D59). */
 export async function loadMatchStudent(userId: string, executor: Db | Tx = db): Promise<MatchStudent | null> {
@@ -99,4 +106,25 @@ export async function loadMatchOpportunities(
   const list = { THEME: "themes", DESIRED_SKILL: "desiredSkills", DEVELOPED_SKILL: "developedSkills" } as const;
   for (const t of tagRows) result.get(t.opportunityId)?.[list[t.relation]].push({ id: t.id, name: t.name });
   return result;
+}
+
+/**
+ * Compatibilidade do visitante com um processo, para a página do processo (D60). Isolada do resto da página:
+ * qualquer erro aqui só tira o selo e o convite, sem apagar a candidatura nem a denúncia do visitante.
+ */
+export async function findViewerMatch(
+  sessionUser: { id: string } | null,
+  opportunityId: string,
+  isOpen: boolean,
+): Promise<{ match: MatchResult | null; showInvite: boolean }> {
+  try {
+    const student = await loadViewerMatchStudent(sessionUser);
+    if (!isOpen) return { match: null, showInvite: false };
+    if (!student) return { match: null, showInvite: sessionUser !== null };
+    const input = (await loadMatchOpportunities([opportunityId])).get(opportunityId);
+    return { match: input ? calculateOpportunityMatch(student, input) : null, showInvite: false };
+  } catch (error) {
+    logError("[compatibilidade] falha ao calcular na página do processo", error);
+    return { match: null, showInvite: false };
+  }
 }

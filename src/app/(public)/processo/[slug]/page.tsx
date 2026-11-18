@@ -16,8 +16,8 @@ import { Schedule } from "@/components/vitrine/schedule";
 import { getMyApplicationId } from "@/lib/applications/queries";
 import { getSessionUser } from "@/lib/auth/session";
 import { logError } from "@/lib/log";
-import { calculateOpportunityMatch, type MatchResult } from "@/lib/matching/engine";
-import { loadMatchOpportunities, loadViewerMatchStudent } from "@/lib/matching/load";
+import type { MatchResult } from "@/lib/matching/engine";
+import { findViewerMatch } from "@/lib/matching/load";
 import { canReport } from "@/lib/moderation/reports";
 import { opensInFuture, opensOnLabel } from "@/lib/opportunities/status";
 import { deadlineLabel } from "@/lib/projects/labels";
@@ -39,16 +39,17 @@ type Viewer = {
   signedIn: boolean;
   myApplicationId: string | null;
   canReport: boolean;
-  /** Compatibilidade com o perfil (D59): `null` sem perfil ou com o processo encerrado. */
+  /** Compatibilidade com o perfil (D59): `null` sem perfil, com o processo encerrado ou se o cálculo falhar. */
   match: MatchResult | null;
-  hasMatchProfile: boolean;
+  /** Logado sem perfil utilizável diante de processo aberto. */
+  showInvite: boolean;
 };
 const ANONYMOUS: Viewer = {
   signedIn: false,
   myApplicationId: null,
   canReport: false,
   match: null,
-  hasMatchProfile: false,
+  showInvite: false,
 };
 
 /** Candidatura, denúncia e compatibilidade do visitante logado; sem sessão ou com sessão inválida, nada. */
@@ -59,14 +60,13 @@ async function findViewer(
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) return ANONYMOUS;
-    const [myApplicationId, reportable, student] = await Promise.all([
+    const [myApplicationId, reportable, { match, showInvite }] = await Promise.all([
       opportunity.internalSelectionEnabled ? getMyApplicationId(sessionUser.id, opportunity.id) : null,
       canReport(sessionUser.id, { targetType: "OPPORTUNITY", targetId: opportunity.id }),
-      loadViewerMatchStudent(sessionUser),
+      // Não lança: um erro na compatibilidade não pode apagar a candidatura nem a denúncia.
+      findViewerMatch(sessionUser, opportunity.id, isOpen),
     ]);
-    const input = student && isOpen ? (await loadMatchOpportunities([opportunity.id])).get(opportunity.id) : undefined;
-    const match = student && input ? calculateOpportunityMatch(student, input) : null;
-    return { signedIn: true, myApplicationId, canReport: reportable, match, hasMatchProfile: !!student };
+    return { signedIn: true, myApplicationId, canReport: reportable, match, showInvite };
   } catch {
     // Sem o objeto do erro: o do Drizzle traz a consulta e os parâmetros.
     console.error("[processo] falha ao consultar a sessão");
@@ -118,13 +118,7 @@ export default async function ProcessoPage({ params }: Props) {
   }
 
   // Página pública: a sessão é só consultada, nunca exigida; os dados públicos acima não dependem dela.
-  const {
-    signedIn,
-    myApplicationId,
-    canReport: reportable,
-    match,
-    hasMatchProfile,
-  } = await findViewer(opportunity, isOpen);
+  const { signedIn, myApplicationId, canReport: reportable, match, showInvite } = await findViewer(opportunity, isOpen);
 
   const editalHref = opportunity.externalUrl && isHttps(opportunity.externalUrl) ? `/processo/${slug}/edital` : null;
   const opensLater = isOpen && opensInFuture(opportunity.applicationsOpenOn);
@@ -286,9 +280,9 @@ export default async function ProcessoPage({ params }: Props) {
               </Link>
             </section>
           )}
-          {signedIn && isOpen && !hasMatchProfile && (
+          {showInvite && (
             <div className="space-y-2 rounded-2xl bg-surface p-5 shadow-card">
-              <p className="text-ink-2">Monte seu perfil para ver a compatibilidade.</p>
+              <p className="text-ink-2">Adicione interesses ou habilidades ao seu perfil para ver a compatibilidade.</p>
               <Link href="/perfil" className={sideLink}>
                 Montar perfil
               </Link>

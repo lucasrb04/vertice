@@ -28,7 +28,7 @@ export function MatchBadge({ match, className }: { match: MatchResult; className
 export function MatchReasons({ reasons, className }: { reasons: MatchResult["reasons"]; className?: string }) {
   if (reasons.length === 0) return null;
   return (
-    <ul aria-label="Por que é compatível" className={cn("space-y-1 text-[0.94rem]", className)}>
+    <ul aria-label="Detalhes da compatibilidade" className={cn("space-y-1 text-[0.94rem]", className)}>
       {reasons.map((r) => (
         <li key={r.text} className="flex items-start gap-1.5">
           {r.type === "WARNING" ? (
