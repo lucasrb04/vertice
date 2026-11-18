@@ -283,7 +283,7 @@ export const studentProfiles = pgTable("student_profiles", {
   portfolioUrl: varchar("portfolio_url", { length: 255 }),
   onboardingCompleted: boolean("onboarding_completed").notNull().default(false),
   profileCompletionScore: integer("profile_completion_score").notNull().default(0), // 0 a 100
-  emailAlertsEnabled: boolean("email_alerts_enabled").notNull().default(true),
+  emailAlertsEnabled: boolean("email_alerts_enabled").notNull().default(false), // Opt-in (D56)
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

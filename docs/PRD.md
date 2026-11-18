@@ -86,7 +86,8 @@ Dentro de cada projeto cadastrado, os membros gestores possuem um dos seguintes 
    * **Passo 3 (Matriz de Habilidades — "Já sei" vs. "Quero aprender"):** Seleção de tags técnicas e interpessoais divididas em duas colunas claras:
      * **Já tenho contato (`KNOWN`):** Habilidades que o aluno já domina ou estudou.
      * **Quero desenvolver (`WANT_TO_LEARN`):** Habilidades que o aluno busca aprender ao entrar em um projeto.
-2. **Perfil Profundo (*Deep Profile* — Opcional, pós-onboarding):**
+   * **Implementado (R4, D56–D58):** `/onboarding` com os 3 passos acima (as modalidades do passo 1 são as categorias de projeto; o período substitui o ano de ingresso), pulável, oferecido no primeiro login e por um cartão no `/painel`; `/perfil` ("Meu perfil", no menu da conta) edita tudo, mais os links. O passo 3 traz o nível de cada habilidade que o aluno já tem e a caixa, desmarcada, dos alertas por e-mail. O perfil só é visto pelo próprio aluno (RNF04) e pré-preenche a candidatura.
+2. **Perfil Profundo (*Deep Profile* — Opcional, pós-onboarding):** *Fora do MVP, exceto o nível de proficiência e os links (D58).*
    * O usuário vê um indicador de completude do perfil (ex: `Perfil 65% completo — Complete para refinar seu Match`).
    * Campos adicionais que enriquecem o algoritmo e servem de "currículo" nas candidaturas internas:
      * Nível de proficiência nas habilidades que já possui ($1 = \text{Básico}$, $2 = \text{Intermediário}$, $3 = \text{Avançado}$).
@@ -143,7 +144,7 @@ Integrado via **Resend + React Email**, com templates limpos e responsivos:
 1. **Confirmação de Candidatura:** E-mail para o aluno confirmando a inscrição interna. No MVP não há aviso por e-mail à equipe: o painel do projeto mostra a contagem de candidatos.
 2. **Atualização de Status do Processo Seletivo:** Disparo imediato quando o projeto altera o status do candidato no Kanban interno (incluindo a mensagem customizada do avaliador).
 3. **Alerta de Novas Vagas com Alto Match (*Match Digest*):**
-   * Sempre que uma nova vaga é publicada (processado de forma assíncrona/background ou via Cron Job), alunos que optaram por receber alertas (`email_match_alerts = true`) e possuem afinidade $A(u, v) \ge 80\%$ recebem um e-mail personalizado destacando a vaga e os motivos do match.
+   * Sempre que uma nova vaga é publicada (processado de forma assíncrona/background ou via Cron Job), alunos que optaram por receber alertas (`email_alerts_enabled = true`, desligado por padrão: D56) e possuem afinidade $A(u, v) \ge 80\%$ recebem um e-mail personalizado destacando a vaga e os motivos do match.
    * Todos os e-mails não-transacionais possuem link de *One-Click Unsubscribe* (`List-Unsubscribe` header).
 
 ### RF07 — Portal de Administração, Auditoria e Curadoria Reativa (`/admin`)

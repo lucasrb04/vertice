@@ -26,7 +26,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | R1 | V1 Links de salto e atalhos | RNF02 | P | R0 | `2026-11-17-atalhos-acessibilidade-design.md` | `2026-11-17-atalhos-acessibilidade.md` | feito (2026-11-17) |
 | R2 | V2 Alto contraste | RNF02 | P/M | R1 | `2026-11-17-alto-contraste-design.md` | `2026-11-17-alto-contraste.md` | feito (2026-11-17) |
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | `2026-11-17-axe-zoom-confirmacao-design.md` | `2026-11-17-axe-zoom-confirmacao.md` | feito (2026-11-17) |
-| R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | | | pendente |
+| R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | `2026-11-18-perfil-onboarding-design.md` | `2026-11-18-perfil-onboarding.md` | feito (2026-11-18) |
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | | | pendente |
 | R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | | | pendente |
 | R7 | V7 Salvar e lembretes de prazo | RF14 | M/G | R6 | | | pendente |
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D56**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D59**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
