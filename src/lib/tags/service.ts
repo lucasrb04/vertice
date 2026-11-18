@@ -35,25 +35,27 @@ export async function searchTags(
     .limit(limit);
 }
 
-export async function syncOpportunityTags(
+/**
+ * Resolve refs de tag para ids da instituição, na mesma ordem de `refs`: id existente (precisa ser da
+ * instituição), slug de tag existente, alias ou tag nova (`TOPIC`, não verificada, com limite por hora).
+ */
+export async function resolveTagRefs(
   tx: Tx,
-  ctx: { institutionId: string; userId: string; opportunityId: string },
-  groups: TagGroups,
-): Promise<void> {
-  const { institutionId, userId, opportunityId } = ctx;
+  ctx: { institutionId: string; userId: string },
+  refs: TagRef[],
+): Promise<string[]> {
+  const { institutionId, userId } = ctx;
 
-  // 1. Coleta ids e nomes (por slug normalizado) de todos os grupos.
+  // 1. Coleta ids e nomes (por slug normalizado).
   const refIds = new Set<string>();
   const nameBySlug = new Map<string, string>();
-  for (const group of TAG_GROUPS) {
-    for (const ref of groups[group]) {
-      if ("id" in ref) {
-        refIds.add(ref.id);
-      } else {
-        const slug = normalizeTagSlug(ref.name);
-        if (!slug) throw new ValidationError({ tags: ["Tag inválida."] });
-        if (!nameBySlug.has(slug)) nameBySlug.set(slug, ref.name.trim());
-      }
+  for (const ref of refs) {
+    if ("id" in ref) {
+      refIds.add(ref.id);
+    } else {
+      const slug = normalizeTagSlug(ref.name);
+      if (!slug) throw new ValidationError({ tags: ["Tag inválida."] });
+      if (!nameBySlug.has(slug)) nameBySlug.set(slug, ref.name.trim());
     }
   }
 
@@ -117,14 +119,28 @@ export async function syncOpportunityTags(
     }
   }
 
-  // 4. Monta linhas finais, deduplicadas por grupo.
+  return refs.map((ref) => ("id" in ref ? ref.id : slugToId.get(normalizeTagSlug(ref.name))!));
+}
+
+export async function syncOpportunityTags(
+  tx: Tx,
+  ctx: { institutionId: string; userId: string; opportunityId: string },
+  groups: TagGroups,
+): Promise<void> {
+  const { opportunityId } = ctx;
+  const ids = await resolveTagRefs(
+    tx,
+    ctx,
+    TAG_GROUPS.flatMap((group) => groups[group]),
+  );
+
+  // 4. Monta linhas finais, deduplicadas por grupo (`ids` segue a ordem dos grupos).
   const rows: Array<{ opportunityId: string; tagId: string; relationType: (typeof TAG_GROUPS)[number] }> = [];
+  let offset = 0;
   for (const group of TAG_GROUPS) {
-    const ids = new Set<string>();
-    for (const ref of groups[group]) {
-      ids.add("id" in ref ? ref.id : slugToId.get(normalizeTagSlug(ref.name))!);
-    }
-    for (const tagId of ids) rows.push({ opportunityId, tagId, relationType: group });
+    const groupIds = new Set(ids.slice(offset, offset + groups[group].length));
+    offset += groups[group].length;
+    for (const tagId of groupIds) rows.push({ opportunityId, tagId, relationType: group });
   }
 
   // 5. Substitui linhas e ajusta usage_count pela diferença de tags distintas.
@@ -155,4 +171,15 @@ export async function syncOpportunityTags(
       .set({ usageCount: sql`GREATEST(${tags.usageCount} - 1, 0)` })
       .where(inArray(tags.id, removed));
   }
+}
+
+/** Sugestões de interesse no perfil: as grandes áreas oficiais (`AREA`, verificadas) da instituição. */
+export async function listAreaTags(institutionId: string, limit = 12): Promise<Array<{ id: string; name: string }>> {
+  const rows = await db
+    .select({ id: tags.id, name: tags.name })
+    .from(tags)
+    .where(and(eq(tags.institutionId, institutionId), eq(tags.category, "AREA"), eq(tags.isVerified, true)))
+    .orderBy(asc(tags.name))
+    .limit(limit);
+  return rows.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
