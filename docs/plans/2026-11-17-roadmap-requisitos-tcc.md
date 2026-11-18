@@ -351,6 +351,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-17 | R2 | 48 / 428 | 37 / 369 | 14 / 111 | +86 de unidade (`contrast.test.ts`; `contrast-tokens.test.ts` com 79 pares de cores, ≥ 7:1 no texto e ≥ 3:1 no foco e nas bordas) e +3 de ponta a ponta (`alto-contraste.spec.ts`). |
 | 2026-11-17 | R3 | 50 / 435 | 37 / 369 | 16 / 138 | +7 de unidade (resumos da confirmação) e +27 de ponta a ponta: `acessibilidade-axe.spec.ts` (16: oito telas × dois modos de cor), `zoom-200.spec.ts` (8), 2 casos "Voltar não grava nada" e o link http barrado no passo 1; `candidatura`, `publicar`, `painel-projeto` (duplicar até publicar) e `paginas-publicas` passam pelo diálogo. |
 | 2026-11-18 | R4 | 51 / 447 | 39 / 388 | 17 / 152 | +12 de unidade (`profile-validation.test.ts` com 9, `next-path.test.ts` com 3), +19 de integração (`profile-service.test.ts` com 16, `profile-migration.test.ts` com 3) e +14 de ponta a ponta (`onboarding.spec.ts`: perfil, onboarding, pular, `next` externo, links preservados, candidatura pré-preenchida, axe e 640 px em `/perfil` e nos 3 passos). |
+| 2026-11-18 | R5 | 53 / 465 | 40 / 403 | 18 / 157 | +18 de unidade (`matching-engine.test.ts` com 17: cada termo da fórmula com valores à mão, faixas, motivos, arredondamento; `match-badge.test.tsx` com 1), +15 de integração (`matching.test.ts`: carregador, snapshot, vitrine com selo, ordenação, paginação, busca, página do processo) e +5 de ponta a ponta (`compatibilidade.spec.ts`). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -386,3 +387,9 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   que não estava no DOM. Corrigido no próprio `TagCombobox`. Fica a limitação do cmdk de anunciar o campo sempre como
   "expandido". O fluxo do primeiro login pelo Google (`newUserCallbackURL`) só é testado na função que monta os destinos:
   o login de teste não passa pelo OAuth. Ficaram de fora (D58): bio, objetivo de carreira e indicador de completude.
+- R5 (2026-11-18): o motor segue a ARCHITECTURE §5 sem mudar pesos e só calcula para quem tem pelo menos uma tag
+  no perfil (D59). "Maior compatibilidade" existe só para quem tem perfil e não é o padrão, ao contrário do que o PRD
+  previa (D61). A revisão de código achou que o arredondamento em ponto flutuante tirava um ponto em ~0,7% das
+  combinações (49,5 virava 49 e a faixa caía de média para baixa); corrigido e coberto por teste. Ficaram de fora: o
+  selo na página do projeto, o snapshot no Kanban (só é gravado), e processos além do 500º no modo de ordenação por
+  compatibilidade (D61).
