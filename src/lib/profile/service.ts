@@ -93,7 +93,7 @@ export async function saveProfile(user: AuthUser, input: ProfileInput, opts: { n
       if (!rows.has(key)) rows.set(key, { userId: user.id, tagId, relationType, proficiencyLevel: level });
     };
     for (const id of interestIds) add(id, "INTEREST");
-    knownIds.forEach((id, i) => add(id, "KNOWN_SKILL", data.knownSkills[i].level));
+    for (const [i, id] of knownIds.entries()) add(id, "KNOWN_SKILL", data.knownSkills[i].level);
     for (const id of wantIds) add(id, "WANT_TO_LEARN");
 
     const profile = {
