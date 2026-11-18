@@ -194,3 +194,31 @@ test("/onboarding passa no axe e não rola na horizontal a 640 px, nos 3 passos"
     if (step !== "Já sei e quero aprender") await page.getByRole("button", { name: "Continuar" }).click();
   }
 });
+
+test("erro ao continuar é anunciado e mantém o passo", async ({ page }) => {
+  await newStudent(page);
+  await page.goto("/onboarding");
+  await page.getByLabel("Período").fill("13");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("alert").getByText("Revise os campos destacados.")).toBeVisible();
+  await expect(page.getByText("Informe um período de 1 a 12.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Seus estudos" })).toBeVisible();
+});
+
+test("onboarding aberto antes não apaga o link gravado em outra aba", async ({ page, context }) => {
+  await newStudent(page);
+  await page.goto("/onboarding");
+
+  const other = await context.newPage();
+  await other.goto("/perfil");
+  await other.getByLabel("GitHub").fill("https://github.com/aluna");
+  await other.getByRole("button", { name: "Salvar perfil" }).click();
+  await expect(other.getByRole("status").getByText("Perfil salvo.")).toBeVisible();
+  await other.close();
+
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Concluir" }).click();
+  await expect(page).toHaveURL(/\/painel$/);
+  await page.goto("/perfil");
+  await expect(page.getByLabel("GitHub")).toHaveValue("https://github.com/aluna");
+});

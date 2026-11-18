@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { AcademicFields, AlertsField, InterestFields, SkillFields, useProfileDraft } from "./profile-fields";
 
 const FAILED = "Não foi possível salvar agora. Tente de novo.";
+const REVIEW = "Revise os campos destacados.";
 
 type Step = 1 | 2 | 3;
 
@@ -89,12 +90,15 @@ export function OnboardingWizard({
     setStep(to);
   }
 
+  /** Com erro num passo já visto, fica (ou volta) nele e anuncia o erro, como o formulário do perfil. */
+  function stopAtError(wrong: Step) {
+    if (wrong !== step) go(wrong);
+    setMessage(REVIEW);
+  }
+
   function handleContinue() {
-    const wrong = stepWithError(draft.validate());
-    if (wrong !== null && wrong <= step) {
-      if (wrong < step) go(wrong);
-      return;
-    }
+    const wrong = stepWithError(draft.validate({ links: false }));
+    if (wrong !== null && wrong <= step) return stopAtError(wrong);
     go((step + 1) as Step);
   }
 
@@ -124,12 +128,9 @@ export function OnboardingWizard({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (step < 3) return handleContinue();
-    const wrong = stepWithError(draft.validate());
-    if (wrong !== null) {
-      if (wrong !== step) go(wrong);
-      return;
-    }
-    void run(() => saveProfileAction(draft.toInput()));
+    const wrong = stepWithError(draft.validate({ links: false }));
+    if (wrong !== null) return stopAtError(wrong);
+    void run(() => saveProfileAction(draft.toInput({ links: false })));
   }
 
   const heading = (n: Step, title: string) => (

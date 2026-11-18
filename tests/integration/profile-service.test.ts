@@ -153,6 +153,22 @@ describe("saveProfile e getProfile", () => {
   });
 });
 
+describe("links ausentes da entrada", () => {
+  it("ficam como estão; vazios apagam", async () => {
+    const user = await student();
+    await saveProfile(user, { githubUrl: "https://github.com/aluna", lattesUrl: "https://lattes.cnpq.br/1" });
+    // O onboarding não envia os links: uma aba antiga não apaga o que foi gravado depois.
+    await saveProfile(user, { currentSemester: 3 });
+    expect(await getProfile(user)).toMatchObject({
+      currentSemester: 3,
+      githubUrl: "https://github.com/aluna",
+      lattesUrl: "https://lattes.cnpq.br/1",
+    });
+    await saveProfile(user, { githubUrl: "" });
+    expect(await getProfile(user)).toMatchObject({ githubUrl: null, lattesUrl: "https://lattes.cnpq.br/1" });
+  });
+});
+
 describe("skipOnboarding", () => {
   it("cria a linha e marca o onboarding como feito", async () => {
     const user = await student();
@@ -170,6 +186,14 @@ describe("skipOnboarding", () => {
 });
 
 describe("listAreaTags", () => {
+  it("por padrão traz todas as áreas oficiais do seed", async () => {
+    const inst = await getDefaultInstitution();
+    const all = await db.select().from(tags).where(eq(tags.institutionId, inst.id));
+    const areas = all.filter((t) => t.category === "AREA" && t.isVerified);
+    expect(areas.length).toBeGreaterThan(12);
+    expect(await listAreaTags(inst.id)).toHaveLength(areas.length);
+  });
+
   it("traz só tags AREA verificadas, por nome", async () => {
     const inst = await getDefaultInstitution();
     await mkTag("Zzz livre");

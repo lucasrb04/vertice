@@ -5,7 +5,9 @@ import type { AuthUser } from "@/lib/auth/guards";
 import { fromZodError, ValidationError } from "@/lib/domain-errors";
 import type { ProjectCategory } from "@/lib/projects/labels";
 import { resolveTagRefs } from "@/lib/tags/service";
-import { type ProficiencyLevel, type ProfileInput, profileSchema } from "@/lib/validation/profile";
+import { type ProficiencyLevel, type ProfileData, type ProfileInput, profileSchema } from "@/lib/validation/profile";
+
+const LINK_FIELDS = ["githubUrl", "linkedinUrl", "lattesUrl", "portfolioUrl"] as const;
 
 export type ProfileTag = { id: string; name: string };
 
@@ -96,16 +98,17 @@ export async function saveProfile(user: AuthUser, input: ProfileInput, opts: { n
     for (const [i, id] of knownIds.entries()) add(id, "KNOWN_SKILL", data.knownSkills[i].level);
     for (const id of wantIds) add(id, "WANT_TO_LEARN");
 
+    // Link ausente da entrada fica como está (o onboarding não os envia); vazio apaga.
+    const links = Object.fromEntries(
+      LINK_FIELDS.filter((f) => input[f] !== undefined).map((f) => [f, data[f]]),
+    ) as Partial<Pick<ProfileData, (typeof LINK_FIELDS)[number]>>;
     const profile = {
       courseId: data.courseId,
       currentSemester: data.currentSemester,
       preferredCategories: data.preferredCategories,
       prefersPaidScholarship: data.prefersPaidScholarship,
       emailAlertsEnabled: data.emailAlertsEnabled,
-      githubUrl: data.githubUrl,
-      linkedinUrl: data.linkedinUrl,
-      lattesUrl: data.lattesUrl,
-      portfolioUrl: data.portfolioUrl,
+      ...links,
       onboardingCompleted: true,
       updatedAt: now,
     };

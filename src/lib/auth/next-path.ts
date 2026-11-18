@@ -16,5 +16,12 @@ export function signInErrorPath(next: string): string {
 
 /** Onboarding do primeiro login (D57), que segue para `next` ao concluir ou pular. `next` já passou por `safeNextPath`. */
 export function onboardingPath(next: string): string {
+  // Quem já ia para o onboarding (ex.: entrou por /onboarding) não deve voltar a ele ao concluir.
+  if (next === "/onboarding" || next.startsWith("/onboarding?")) return next;
   return `/onboarding?next=${encodeURIComponent(next)}`;
+}
+
+/** Destinos do login com Google: conta criada neste login passa pelo onboarding antes do destino (D57). */
+export function signInCallbacks(next: string) {
+  return { callbackURL: next, newUserCallbackURL: onboardingPath(next), errorCallbackURL: signInErrorPath(next) };
 }

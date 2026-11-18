@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onboardingPath, safeNextPath, signInErrorPath } from "@/lib/auth/next-path";
+import { onboardingPath, safeNextPath, signInCallbacks, signInErrorPath } from "@/lib/auth/next-path";
 
 describe("safeNextPath", () => {
   it("aceita caminho interno", () => {
@@ -34,5 +34,20 @@ describe("onboardingPath", () => {
     const path = onboardingPath("/processo/x/candidatar");
     expect(path).toBe("/onboarding?next=%2Fprocesso%2Fx%2Fcandidatar");
     expect(new URL(path, "http://x").searchParams.get("next")).toBe("/processo/x/candidatar");
+  });
+
+  it("destino que já é o onboarding não é embrulhado de novo", () => {
+    expect(onboardingPath("/onboarding")).toBe("/onboarding");
+    expect(onboardingPath("/onboarding?next=%2Fpainel")).toBe("/onboarding?next=%2Fpainel");
+  });
+});
+
+describe("signInCallbacks", () => {
+  it("conta nova passa pelo onboarding; as demais vão direto ao destino (D57)", () => {
+    expect(signInCallbacks("/processo/x/candidatar")).toEqual({
+      callbackURL: "/processo/x/candidatar",
+      newUserCallbackURL: "/onboarding?next=%2Fprocesso%2Fx%2Fcandidatar",
+      errorCallbackURL: "/entrar?next=%2Fprocesso%2Fx%2Fcandidatar",
+    });
   });
 });

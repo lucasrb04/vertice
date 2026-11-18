@@ -70,8 +70,8 @@ function fromView(view: ProfileView): Values {
 }
 
 /**
- * Rascunho do perfil compartilhado pelo onboarding e pela página "Meu perfil". `toInput` devolve sempre o
- * perfil inteiro, links inclusive: o onboarding não mostra os links, mas também não pode apagá-los.
+ * Rascunho do perfil compartilhado pelo onboarding e pela página "Meu perfil". O onboarding não mostra os links e
+ * não os envia: assim também não apaga um link gravado em outra aba depois que a página abriu.
  */
 export function useProfileDraft(initial: ProfileView, extraTagNames: Record<string, string> = {}) {
   const [values, setValues] = useState(() => fromView(initial));
@@ -88,8 +88,9 @@ export function useProfileDraft(initial: ProfileView, extraTagNames: Record<stri
     setErrors((prev) => withoutFieldError(prev, errorField));
   }
 
-  function toInput(): ProfileInput {
-    return {
+  /** Com `links: false` (onboarding, que não os mostra) os links não vão, e o servidor os mantém. */
+  function toInput({ links = true }: { links?: boolean } = {}): ProfileInput {
+    const base: ProfileInput = {
       courseId: values.courseId || null,
       currentSemester: values.semester.trim() === "" ? null : Number(values.semester),
       preferredCategories: values.preferredCategories,
@@ -98,16 +99,15 @@ export function useProfileDraft(initial: ProfileView, extraTagNames: Record<stri
       knownSkills: values.knownSkills.map((tag) => ({ tag, level: values.levels[tagRefKey(tag)] ?? 1 })),
       wantToLearn: values.wantToLearn,
       emailAlertsEnabled: values.emailAlertsEnabled,
-      githubUrl: values.githubUrl,
-      linkedinUrl: values.linkedinUrl,
-      lattesUrl: values.lattesUrl,
-      portfolioUrl: values.portfolioUrl,
     };
+    if (!links) return base;
+    const { githubUrl, linkedinUrl, lattesUrl, portfolioUrl } = values;
+    return { ...base, githubUrl, linkedinUrl, lattesUrl, portfolioUrl };
   }
 
   /** Confere no navegador com o mesmo schema do servidor e mostra os erros por campo; `{}` quando válido. */
-  function validate(): FieldErrors {
-    const parsed = profileSchema.safeParse(toInput());
+  function validate(opts: { links?: boolean } = {}): FieldErrors {
+    const parsed = profileSchema.safeParse(toInput(opts));
     const found = parsed.success ? {} : fromZodError(parsed.error).fieldErrors;
     setErrors(found);
     return found;

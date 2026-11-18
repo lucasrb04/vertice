@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
-import { onboardingPath, signInErrorPath } from "@/lib/auth/next-path";
+import { signInCallbacks } from "@/lib/auth/next-path";
 
 /** `next` já passou por `safeNextPath`. */
 export function SignInButton({ next = "/painel" }: { next?: string }) {
@@ -14,10 +14,7 @@ export function SignInButton({ next = "/painel" }: { next?: string }) {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: next,
-        // Conta criada neste login: passa pelo onboarding antes do destino (D57).
-        newUserCallbackURL: onboardingPath(next),
-        errorCallbackURL: signInErrorPath(next),
+        ...signInCallbacks(next),
       });
     } finally {
       setPending(false);

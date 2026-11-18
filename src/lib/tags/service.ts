@@ -174,7 +174,7 @@ export async function syncOpportunityTags(
 }
 
 /** Sugestões de interesse no perfil: as grandes áreas oficiais (`AREA`, verificadas) da instituição. */
-export async function listAreaTags(institutionId: string, limit = 12): Promise<Array<{ id: string; name: string }>> {
+export async function listAreaTags(institutionId: string, limit = 50): Promise<Array<{ id: string; name: string }>> {
   const rows = await db
     .select({ id: tags.id, name: tags.name })
     .from(tags)
