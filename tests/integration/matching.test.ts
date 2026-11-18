@@ -5,6 +5,7 @@ import { applications } from "@/db/schema";
 import { runSeed } from "@/db/seed";
 import { applyToOpportunity } from "@/lib/applications/service";
 import { calculateOpportunityMatch, type MatchStudent } from "@/lib/matching/engine";
+import { loadMatchStudents } from "@/lib/matching/inputs";
 import { findViewerMatch, loadMatchOpportunities, loadMatchStudent, loadViewerMatchStudent } from "@/lib/matching/load";
 import { saveProfile } from "@/lib/profile/service";
 import { PAGE_SIZE, searchOpportunities } from "@/lib/public/queries";
@@ -52,6 +53,28 @@ describe("loadMatchStudent", () => {
       knownSkills: [{ id: py.id, name: "Python", level: 2 }],
       wantToLearn: [{ id: ros.id, name: "ROS" }],
     });
+  });
+});
+
+describe("loadMatchStudents", () => {
+  it("em lote, o mesmo que loadMatchStudent para cada um, sem quem não tem tag", async () => {
+    const [ana, bia, cris] = await Promise.all([student(), student(), student()]);
+    const course = await mkCourse("FIS", "Física");
+    const [rob, py, ros] = await Promise.all([mkTag("Robótica"), mkTag("Python"), mkTag("ROS")]);
+    await saveProfile(ana, {
+      courseId: course.id,
+      preferredCategories: ["PET"],
+      interests: [{ id: rob.id }],
+      knownSkills: [{ tag: { id: py.id }, level: 3 }],
+    });
+    await saveProfile(bia, { prefersPaidScholarship: true, wantToLearn: [{ id: ros.id }, { id: py.id }] });
+    await saveProfile(cris, { currentSemester: 2 });
+
+    const map = await loadMatchStudents([ana.id, bia.id, cris.id]);
+    expect([...map.keys()].sort()).toEqual([ana.id, bia.id].sort());
+    expect(map.get(ana.id)).toEqual(await loadMatchStudent(ana.id));
+    expect(map.get(bia.id)).toEqual(await loadMatchStudent(bia.id));
+    expect(await loadMatchStudents([])).toEqual(new Map());
   });
 });
 

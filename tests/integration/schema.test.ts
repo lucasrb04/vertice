@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
-import { institutions, opportunities, projects } from "@/db/schema";
+import { institutions, opportunities, opportunityAlertDeliveries, projects, users } from "@/db/schema";
 import { resetDb } from "../helpers/db";
 
 describe("schema", () => {
@@ -74,5 +74,28 @@ describe("schema", () => {
   it("gera ids uuid", async () => {
     const [inst] = await db.insert(institutions).values({ slug: "u", name: "U", shortName: "U" }).returning();
     expect(inst.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("recusa a mesma entrega de alerta duas vezes (índice único)", async () => {
+    const { inst, proj } = await setup("al");
+    const [opp] = await db
+      .insert(opportunities)
+      .values({
+        institutionId: inst.id,
+        projectId: proj.id,
+        slug: "v",
+        title: "V",
+        description: "d",
+        deadlineAt: new Date(),
+        externalUrl: "https://unifei.edu.br/edital.pdf",
+      })
+      .returning();
+    const [user] = await db
+      .insert(users)
+      .values({ institutionId: inst.id, name: "A", email: "a@unifei.edu.br" })
+      .returning();
+    const row = { userId: user.id, opportunityId: opp.id };
+    await db.insert(opportunityAlertDeliveries).values(row);
+    await expect(db.insert(opportunityAlertDeliveries).values(row)).rejects.toThrow();
   });
 });
