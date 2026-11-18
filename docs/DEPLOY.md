@@ -191,3 +191,24 @@ mesmos portões antes do deploy; só deixa de existir a revisão por PR.
 com as faixas IPv4/IPv6 da Cloudflare e use o IP de `CF-Connecting-IP`. Sem isso, o app vê o IP da Cloudflare em
 toda requisição e todos os visitantes passam a dividir um único limite de buscas. Na Cloudflare, use SSL **Full
 (strict)**. A mudança passa pela pipeline como qualquer outra.
+
+## 10. Alertas por e-mail (cron)
+
+O script dos alertas (D62) roda de hora em hora na imagem `migrate` da versão no ar. Instale uma vez no crontab do
+`deploy` (`sudo -u deploy crontab -e`), ao lado da linha do backup:
+
+```
+7 * * * * cd /opt/vertice && IMAGE_TAG=$(cat RELEASE) flock -n /tmp/vertice-alerts.lock docker compose -f compose.prod.yml --env-file .env -p vertice run --rm migrate jobs:alerts >> backups/jobs.log 2>&1
+```
+
+O `flock` evita duas execuções ao mesmo tempo (a tabela de entregas já impede e-mail repetido, D63). Cada execução
+grava uma linha `[alertas] candidatos=N emails=N processos=N falhas=N` em `backups/jobs.log`, sem e-mails nem nomes.
+Para rodar à mão:
+
+```bash
+ssh vertice
+cd /opt/vertice && sudo -u deploy env IMAGE_TAG=$(cat RELEASE) docker compose -f compose.prod.yml --env-file .env -p vertice run --rm migrate jobs:alerts
+```
+
+Sem `RESEND_API_KEY` o envio é ignorado e as reservas são desfeitas (`falhas` conta cada pessoa). O descadastro não
+usa segredo novo: o token deriva do `BETTER_AUTH_SECRET` (D64).

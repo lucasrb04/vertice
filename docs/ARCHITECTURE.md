@@ -528,6 +528,25 @@ export const opportunityExternalClicks = pgTable(
   (t) => [uniqueIndex("ext_clicks_unique_idx").on(t.opportunityId, t.visitorHash, t.day)]
 );
 
+// Alertas de processo compatível já enviados (D63). Reservado antes do envio; apagado se o provedor recusar.
+export const opportunityAlertDeliveries = pgTable(
+  "opportunity_alert_deliveries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("opportunity_alert_deliveries_user_opp_idx").on(t.userId, t.opportunityId),
+    index("opportunity_alert_deliveries_user_sent_idx").on(t.userId, t.sentAt),
+  ]
+);
+
 // Denúncias da comunidade. 5 denúncias distintas -> alvo vai para UNDER_REVIEW + e-mail ao admin
 export const reports = pgTable(
   "reports",
@@ -887,3 +906,7 @@ O comando `pnpm db:seed` deve ser idempotente (`onConflictDoNothing`) e popular:
 | `EMAIL_FROM` | Obrigatória em produção; remetente em domínio verificado no Resend |
 
 Os e-mails são transacionais (sem link de descadastro).
+
+### Alertas de processos compatíveis
+
+`src/lib/alerts/service.ts`, chamado de hora em hora por `src/jobs/send-alerts.ts` (`pnpm jobs:alerts`) no cron da VM (D62). Seleciona processos abertos e públicos das últimas 72 h, calcula o score com o motor para quem optou pelos alertas e envia a quem tiver ≥ 80, reservando cada par em `opportunity_alert_deliveries` antes do envio (D63). O e-mail leva `List-Unsubscribe` com one-click (`POST /api/descadastro`) e o link para `/descadastro`, ambos com o token de `src/lib/email/unsubscribe-token.ts` (D64).

@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D62**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D65**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".

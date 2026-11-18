@@ -109,3 +109,14 @@ describe(".env de produção", () => {
     }
   });
 });
+
+describe("script dos alertas (D62)", () => {
+  const dockerfile = readFileSync("Dockerfile", "utf8");
+  const migrateStage = dockerfile.slice(dockerfile.indexOf("FROM runtime AS migrate"));
+  const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+
+  it("a imagem migrate traz src/jobs e o package.json tem jobs:alerts", () => {
+    expect(migrateStage).toMatch(/^COPY src\/jobs \.\/src\/jobs$/m);
+    expect(scripts["jobs:alerts"]).toBe("tsx --env-file-if-exists=.env src/jobs/send-alerts.ts");
+  });
+});
