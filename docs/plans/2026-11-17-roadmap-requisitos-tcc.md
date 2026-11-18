@@ -28,7 +28,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | `2026-11-17-axe-zoom-confirmacao-design.md` | `2026-11-17-axe-zoom-confirmacao.md` | feito (2026-11-17) |
 | R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | `2026-11-18-perfil-onboarding-design.md` | `2026-11-18-perfil-onboarding.md` | feito (2026-11-18) |
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | `2026-11-18-motor-compatibilidade-design.md` | `2026-11-18-motor-compatibilidade.md` | feito (2026-11-18) |
-| R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | | | pendente |
+| R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | `2026-11-18-alertas-email-design.md` | `2026-11-18-alertas-email.md` | em andamento |
 | R7 | V7 Salvar e lembretes de prazo | RF14 | M/G | R6 | | | pendente |
 | R8 | V8 Seed de demonstração e capturas | 4.6 | M | R7 | | | pendente |
 
