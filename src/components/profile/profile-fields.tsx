@@ -105,12 +105,12 @@ export function useProfileDraft(initial: ProfileView, extraTagNames: Record<stri
     };
   }
 
-  /** Confere no navegador com o mesmo schema do servidor; com erro, mostra-os por campo. */
-  function validate(): boolean {
+  /** Confere no navegador com o mesmo schema do servidor e mostra os erros por campo; `{}` quando válido. */
+  function validate(): FieldErrors {
     const parsed = profileSchema.safeParse(toInput());
-    if (parsed.success) return true;
-    setErrors(fromZodError(parsed.error).fieldErrors);
-    return false;
+    const found = parsed.success ? {} : fromZodError(parsed.error).fieldErrors;
+    setErrors(found);
+    return found;
   }
 
   return { values, errors, setErrors, set, toInput, validate, tagNames };

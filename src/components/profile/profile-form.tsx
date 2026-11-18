@@ -48,7 +48,7 @@ export function ProfileForm({
     if (pending) return;
     setSaved(false);
     setMessage(null);
-    if (!draft.validate()) {
+    if (Object.keys(draft.validate()).length > 0) {
       setMessage("Revise os campos destacados.");
       return;
     }

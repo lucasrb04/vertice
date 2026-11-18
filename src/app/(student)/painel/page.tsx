@@ -5,6 +5,7 @@ import { ProjectTile } from "@/components/vitrine/project-tile";
 import { APPLICATION_STATUS_LABELS, IN_PROGRESS_STATUSES } from "@/lib/applications/labels";
 import { listMyApplications } from "@/lib/applications/queries";
 import { requireAuthPage } from "@/lib/auth/guards";
+import { getProfile } from "@/lib/profile/service";
 import { PROJECT_STATUS_LABELS, ROLE_LABELS } from "@/lib/projects/labels";
 import { listMyProjects } from "@/lib/projects/queries";
 import { projectStatsParts } from "@/lib/projects/stats";
@@ -17,7 +18,11 @@ const RECENT_APPLICATIONS = 3;
  */
 export default async function PainelPage() {
   const user = await requireAuthPage();
-  const [applications, projects] = await Promise.all([listMyApplications(user), listMyProjects(user)]);
+  const [applications, projects, profile] = await Promise.all([
+    listMyApplications(user),
+    listMyProjects(user),
+    getProfile(user),
+  ]);
   const inProgress = applications.filter((a) => IN_PROGRESS_STATUSES.includes(a.status)).length;
 
   const panel = "rounded-2xl bg-surface shadow-card";
@@ -30,6 +35,26 @@ export default async function PainelPage() {
       <h1 className="text-[1.75rem] leading-tight font-extrabold [overflow-wrap:anywhere] text-ink">
         Olá, {user.name}
       </h1>
+
+      {!profile.onboardingCompleted && (
+        <section
+          aria-labelledby="monte-seu-perfil"
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface p-5 shadow-card sm:px-6"
+        >
+          <div className="max-w-[60ch]">
+            <h2 id="monte-seu-perfil" className={panelTitle}>
+              Monte seu perfil
+            </h2>
+            <p className="mt-1 text-ink-2">
+              Conte o que você estuda, do que gosta e o que quer aprender. Leva menos de um minuto e já preenche as suas
+              candidaturas.
+            </p>
+          </div>
+          <Button asChild>
+            <Link href="/onboarding">Montar perfil</Link>
+          </Button>
+        </section>
+      )}
 
       <div className="mt-6 grid gap-5 md:grid-cols-2 md:items-start">
         <section aria-labelledby="minhas-candidaturas" className={panel}>

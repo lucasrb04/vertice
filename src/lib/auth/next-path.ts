@@ -13,3 +13,8 @@ export function safeNextPath(raw: string | undefined, fallback = "/painel"): str
 export function signInErrorPath(next: string): string {
   return `/entrar?next=${encodeURIComponent(next)}`;
 }
+
+/** Onboarding do primeiro login (D57), que segue para `next` ao concluir ou pular. `next` já passou por `safeNextPath`. */
+export function onboardingPath(next: string): string {
+  return `/onboarding?next=${encodeURIComponent(next)}`;
+}
