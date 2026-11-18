@@ -29,7 +29,7 @@ const tagList = z
 
 const knownSkill = z.object({
   tag: tagRefSchema,
-  level: z.union(PROFICIENCY_LEVELS.map((n) => z.literal(n)), { error: "Escolha o nível." }),
+  level: z.literal(PROFICIENCY_LEVELS, { error: "Escolha o nível." }),
 });
 
 /**
