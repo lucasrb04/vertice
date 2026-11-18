@@ -612,6 +612,7 @@ Onde cada componente varia no intervalo $[0, 1]$:
 4. **Fator de Elegibilidade ($\Phi_{\text{eleg}}$):**
    * Se `targetCourseIds` da vaga estiver vazio ou contiver `u.courseId`, $\Phi_{\text{eleg}} = 1.0$.
    * Se a vaga restringir a cursos específicos e o curso do aluno não estiver na lista, $\Phi_{\text{eleg}} = 0.45$ (sinalizando restrição de edital).
+   * Aluno sem curso informado diante de vaga restrita: $\Phi_{\text{eleg}} = 1.0$, com aviso pedindo o curso (D59).
 
 ### 5.2. Geração de Justificativas (*Explainable Match*)
 
@@ -628,10 +629,18 @@ export interface MatchResult {
 }
 ```
 
-Exemplos gerados automaticamente:
-* `POSITIVE`: *"Desenvolve **Visão Computacional** e **Python**, que você quer aprender."*
-* `POSITIVE`: *"Combina com seu conhecimento prévio em **Eletrônica**."*
-* `WARNING`: *"Vaga voluntária (você indicou preferência por bolsas remuneradas)."*
+Textos implementados (D59), no máximo 3, avisos primeiro:
+* `WARNING`: *"Voltado a outros cursos; confira no edital se o seu é aceito."* (Φ = 0.45)
+* `WARNING`: *"Aberto só a alguns cursos. Informe o seu no perfil para conferir."* (sem curso, vaga restrita)
+* `WARNING`: *"Vaga voluntária (você prefere bolsa remunerada)."*
+* `POSITIVE`: *"Desenvolve Visão Computacional e Python, que você quer aprender."*
+* `POSITIVE`: *"Pede Python, que você já sabe."*
+* `POSITIVE`: *"Combina com o que você marcou: Robótica."*
+* `POSITIVE`: *"Tem bolsa remunerada, como você prefere."*
+* `POSITIVE`: *"É de Extensão, um tipo de projeto que você procura."*
+
+O score é arredondado depois de cortar o ruído do ponto flutuante (6 casas), para `round()` seguir a conta feita à
+mão (49,5 → 50).
 
 ---
 

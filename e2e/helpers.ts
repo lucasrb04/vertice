@@ -4,17 +4,22 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import {
   applicationEvents,
   applications,
+  courses,
   institutions,
   opportunities,
+  opportunityTags,
   projectMembers,
   projects,
   reports,
+  studentProfiles,
+  studentTags,
+  tags,
   users,
 } from "../src/db/schema";
 import { assertTestDatabase } from "../src/db/test-db-guard";
@@ -146,6 +151,65 @@ export async function updateCustomQuestion(opportunityId: string, customQuestion
 
 export async function updateProjectStatus(projectId: string, status: ProjectValues["status"]) {
   await getDb().update(projects).set({ status }).where(eq(projects.id, projectId));
+}
+
+async function tagId(name: string): Promise<string> {
+  const [tag] = await getDb()
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(eq(tags.institutionId, await institutionId()), eq(tags.name, name)));
+  if (!tag) throw new Error(`Tag ${name} ausente do seed.`);
+  return tag.id;
+}
+
+/** Id de um curso do seed pelo código (ex.: "FIS"). */
+export async function courseId(code: string): Promise<string> {
+  const [course] = await getDb()
+    .select({ id: courses.id })
+    .from(courses)
+    .where(and(eq(courses.institutionId, await institutionId()), eq(courses.code, code)));
+  if (!course) throw new Error(`Curso ${code} ausente do seed.`);
+  return course.id;
+}
+
+/** Liga uma tag do seed a um processo. */
+export async function tagProcess(
+  opportunityId: string,
+  name: string,
+  relationType: (typeof opportunityTags.$inferInsert)["relationType"],
+) {
+  await getDb()
+    .insert(opportunityTags)
+    .values({ opportunityId, tagId: await tagId(name), relationType });
+}
+
+/** Perfil de um usuário já logado, gravado direto no banco (tags do seed; "já sei" no nível 1). */
+export async function setStudentProfile(
+  email: string,
+  profile: { courseCode?: string; interests?: string[]; knownSkills?: string[]; wantToLearn?: string[] },
+) {
+  const [user] = await getDb().select({ id: users.id }).from(users).where(eq(users.email, email));
+  const values = {
+    courseId: profile.courseCode ? await courseId(profile.courseCode) : null,
+    onboardingCompleted: true,
+  };
+  await getDb()
+    .insert(studentProfiles)
+    .values({ userId: user!.id, ...values })
+    .onConflictDoUpdate({ target: studentProfiles.userId, set: values });
+  await getDb().delete(studentTags).where(eq(studentTags.userId, user!.id));
+  const groups = [
+    ["INTEREST", profile.interests ?? []],
+    ["KNOWN_SKILL", profile.knownSkills ?? []],
+    ["WANT_TO_LEARN", profile.wantToLearn ?? []],
+  ] as const;
+  for (const [relationType, names] of groups) {
+    for (const name of names) {
+      await getDb()
+        .insert(studentTags)
+        .values({ userId: user!.id, tagId: await tagId(name), relationType });
+    }
+  }
 }
 
 /** Remove todos os processos, para testes que dependem da vitrine vazia ou de uma ordem exata. */

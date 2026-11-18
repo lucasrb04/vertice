@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { ProjectCategory } from "@/lib/projects/labels";
 import { PROJECT_CATEGORIES } from "@/lib/validation/project";
 
-export const VITRINE_SORTS = ["relevance", "recent", "deadline", "popular"] as const;
+/** `match` só vale para quem tem perfil; sem perfil, `searchOpportunities` usa o padrão (D61). */
+export const VITRINE_SORTS = ["relevance", "recent", "deadline", "popular", "match"] as const;
 export type VitrineSort = (typeof VITRINE_SORTS)[number];
 
 /** Abas da lista: todos os abertos, os que encerram em 7 dias e os que ainda vão abrir inscrições. */
