@@ -612,6 +612,7 @@ Onde cada componente varia no intervalo $[0, 1]$:
 4. **Fator de Elegibilidade ($\Phi_{\text{eleg}}$):**
    * Se `targetCourseIds` da vaga estiver vazio ou contiver `u.courseId`, $\Phi_{\text{eleg}} = 1.0$.
    * Se a vaga restringir a cursos específicos e o curso do aluno não estiver na lista, $\Phi_{\text{eleg}} = 0.45$ (sinalizando restrição de edital).
+   * Aluno sem curso informado diante de vaga restrita: $\Phi_{\text{eleg}} = 1.0$, com aviso pedindo o curso (D59).
 
 ### 5.2. Geração de Justificativas (*Explainable Match*)
 

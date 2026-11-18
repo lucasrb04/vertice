@@ -68,6 +68,7 @@ Dentro de cada projeto cadastrado, os membros gestores possuem um dos seguintes 
    * Ordenação selecionável:
      * *Para Visitantes:* "Mais recentes", "Prazo encerrando em breve", "Mais populares".
      * *Para Usuários Logados:* **"Maior Compatibilidade (Match %)"** (padrão), "Mais recentes", "Prazo encerrando em breve".
+     * *Implementado (R5, D61):* "Maior compatibilidade" aparece para quem tem perfil, mas não é o padrão ("Mais recentes" sem busca, "Relevância" com busca).
 2. **Motor de Busca e Filtros Combináveis:**
    * **Busca por Palavra-Chave (`Full-Text + Trigram Search`):** Busca pelo título da vaga, nome do projeto, nome do professor/orientador, descrição e tags (tolerante a acentos e pequenos erros de digitação via extensões `unaccent` e `pg_trgm` do PostgreSQL).
    * **Filtros Rápidos:**
@@ -111,6 +112,7 @@ A especificação matemática completa e normativa está em [`ARCHITECTURE.md §
 5. **Faixas:** **Alto $\ge 80\%$** (badge esmeralda e elegível ao *Match Digest*), Médio $\ge 50\%$, Baixo $< 50\%$.
 6. **Explicabilidade no Frontend (*Explainable Match*):**
    * Todo card de vaga exibe a badge de compatibilidade (ex: `92% compatível`) acompanhada de até 3 motivos gerados deterministicamente pelo motor (ex: *"Ensina Modelagem 3D e Python, que você quer aprender"*, *"Compatível com seu interesse em Robótica"*).
+   * *Implementado (R5, D59–D61):* selo e motivos nos cards abertos e na página do processo, só para quem tem pelo menos uma tag no perfil; quem está logado sem perfil vê, na página do processo, o convite para montá-lo. A candidatura grava o snapshot.
 
 ### RF04 — Cadastro "Ultra-Low Friction" de Projetos e Vagas
 1. **Fluxo Unificado (Projeto + 1ª Vaga na mesma jornada):**
