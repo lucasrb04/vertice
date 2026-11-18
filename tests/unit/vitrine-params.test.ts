@@ -25,6 +25,7 @@ describe("parseVitrineParams", () => {
     expect(parseVitrineParams({ q: "robô" }).sort).toBe("relevance");
     expect(parseVitrineParams({ q: "robô", sort: "deadline" }).sort).toBe("deadline");
     expect(parseVitrineParams({ sort: "xx" }).sort).toBe("recent");
+    expect(parseVitrineParams({ sort: "match" }).sort).toBe("match");
   });
   it("category repetida e inválida", () => {
     expect(parseVitrineParams({ category: ["PET", "NOPE", "EXTENSION", "PET"] }).categories).toEqual([

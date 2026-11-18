@@ -4,10 +4,13 @@ import { db } from "@/db";
 import { applications } from "@/db/schema";
 import { runSeed } from "@/db/seed";
 import { applyToOpportunity } from "@/lib/applications/service";
-import { calculateOpportunityMatch } from "@/lib/matching/engine";
+import { calculateOpportunityMatch, type MatchStudent } from "@/lib/matching/engine";
 import { loadMatchOpportunities, loadMatchStudent, loadViewerMatchStudent } from "@/lib/matching/load";
 import { saveProfile } from "@/lib/profile/service";
+import { PAGE_SIZE, searchOpportunities } from "@/lib/public/queries";
+import { parseVitrineParams } from "@/lib/public/search-params";
 import { applicationLimiter, tagCreationLimiter } from "@/lib/security/rate-limit";
+import { getDefaultInstitution } from "@/lib/tenant";
 import { resetDb } from "../helpers/db";
 import { mkCourse, mkOpportunity, mkProject, mkTag, mkUser, tagOpportunity } from "../helpers/fixtures";
 
@@ -128,5 +131,89 @@ describe("snapshot na candidatura", () => {
     const user = await student();
     await applyToOpportunity(user, { opportunitySlug: opp.slug, courseId: fis.id, currentSemester: 4 });
     expect(await snapshot(opp.id)).toBeNull();
+  });
+});
+
+describe("vitrine com compatibilidade", () => {
+  const DAY = 24 * 3_600_000;
+  const learner = (ros: { id: string; name: string }): MatchStudent => ({
+    courseId: null,
+    preferredCategories: [],
+    prefersPaidScholarship: false,
+    interests: [],
+    knownSkills: [],
+    wantToLearn: [ros],
+  });
+  const list = async (raw: Record<string, string>, student: MatchStudent | null) =>
+    searchOpportunities((await getDefaultInstitution()).id, parseVitrineParams(raw), new Date(), { student });
+
+  /** A (60%), C (30%) e B (15%), criados nessa ordem: por recência a ordem é B, C, A. */
+  async function setup() {
+    const project = await mkProject();
+    const [ros, py, c] = await Promise.all([mkTag("ROS"), mkTag("Python"), mkTag("C")]);
+    const a = await mkOpportunity(project.id, { title: "A", createdAt: new Date(Date.now() - 3 * DAY) });
+    await tagOpportunity(a.id, ros.id, "DEVELOPED_SKILL");
+    const cOpp = await mkOpportunity(project.id, { title: "C", createdAt: new Date(Date.now() - 2 * DAY) });
+    for (const t of [ros, py, c]) await tagOpportunity(cOpp.id, t.id, "DEVELOPED_SKILL");
+    await mkOpportunity(project.id, { title: "B", createdAt: new Date(Date.now() - DAY) });
+    return { project, ros };
+  }
+
+  it("anexa o resultado do motor aos cards abertos, só com aluno", async () => {
+    const { ros } = await setup();
+    const withStudent = await list({}, learner(ros));
+    expect(withStudent.items.map((i) => [i.title, i.match?.score])).toEqual([
+      ["B", 15],
+      ["C", 30],
+      ["A", 60],
+    ]);
+    expect(withStudent.items[2].match?.reasons[0].text).toBe("Desenvolve ROS, que você quer aprender.");
+    expect((await list({}, null)).items.every((i) => i.match === null)).toBe(true);
+  });
+
+  it("sort=match ordena por score, com os abertos antes dos encerrados", async () => {
+    const { project, ros } = await setup();
+    const closed = await mkOpportunity(project.id, { title: "Encerrada", deadlineAt: new Date(Date.now() - DAY) });
+    await tagOpportunity(closed.id, ros.id, "DEVELOPED_SKILL");
+    const r = await list({ sort: "match", encerrados: "1" }, learner(ros));
+    expect(r.items.map((i) => i.title)).toEqual(["A", "C", "B", "Encerrada"]);
+    expect(r.items[3].match).toBeNull();
+  });
+
+  it("pagina depois de ordenar: página 2 continua a 1, sem repetir", async () => {
+    const project = await mkProject();
+    const ros = await mkTag("ROS");
+    // 14 vagas; a i-ésima ensina ROS entre i+1 habilidades, então o score cai com i.
+    for (let i = 0; i < PAGE_SIZE + 2; i++) {
+      const o = await mkOpportunity(project.id, { title: `V${String(i).padStart(2, "0")}` });
+      await tagOpportunity(o.id, ros.id, "DEVELOPED_SKILL");
+      for (let k = 0; k < i; k++) await tagOpportunity(o.id, (await mkTag(`F${i}-${k}`)).id, "DEVELOPED_SKILL");
+    }
+    const p1 = await list({ sort: "match" }, learner(ros));
+    const p2 = await list({ sort: "match", page: "2" }, learner(ros));
+    const all = [...p1.items, ...p2.items];
+    expect(p1.items).toHaveLength(PAGE_SIZE);
+    expect(new Set(all.map((i) => i.title)).size).toBe(PAGE_SIZE + 2);
+    const scores = all.map((i) => i.match!.score);
+    expect(scores).toEqual([...scores].sort((x, y) => y - x));
+    expect(p1.total).toBe(PAGE_SIZE + 2);
+  });
+
+  it("busca + match: só os resultados da busca, por score", async () => {
+    const { project, ros } = await setup();
+    // A mais compatível é a mais antiga: por recência viria por último.
+    const robotB = await mkOpportunity(project.id, {
+      title: "Robótica avançada",
+      createdAt: new Date(Date.now() - 9 * DAY),
+    });
+    await tagOpportunity(robotB.id, ros.id, "DEVELOPED_SKILL");
+    await mkOpportunity(project.id, { title: "Robótica básica" });
+    const r = await list({ q: "robotica", sort: "match" }, learner(ros));
+    expect(r.items.map((i) => i.title)).toEqual(["Robótica avançada", "Robótica básica"]);
+  });
+
+  it("sort=match sem aluno cai no padrão", async () => {
+    await setup();
+    expect((await list({ sort: "match" }, null)).items.map((i) => i.title)).toEqual(["B", "C", "A"]);
   });
 });

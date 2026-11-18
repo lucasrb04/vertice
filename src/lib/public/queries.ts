@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, opportunities, opportunityTags, projects, searchDocuments, tags } from "@/db/schema";
+import { calculateOpportunityMatch, type MatchResult, type MatchStudent } from "@/lib/matching/engine";
+import { loadMatchOpportunities } from "@/lib/matching/load";
 import { closedOnDate, isOpportunityOpen, openOpportunitySql } from "@/lib/opportunities/status";
 import type { ProjectCategory, ScholarshipType } from "@/lib/projects/labels";
 import {
@@ -19,10 +21,13 @@ import { defaultSort, type VitrineParams } from "./search-params";
 export { normalizeQuery } from "@/lib/search/corrector";
 
 export const PAGE_SIZE = 12;
+/** Teto de candidatos da ordenação por compatibilidade, calculada em memória (D13, D61). */
+export const MATCH_SORT_MAX = 500;
 const MAX_CARD_TAGS = 4;
 const SIMILARITY_THRESHOLD = 0.4;
 
 export type PublicCard = {
+  id: string;
   slug: string;
   title: string;
   projectName: string;
@@ -47,6 +52,8 @@ export type PublicCard = {
   isOpen: boolean;
   closedOn: Date | null;
   tags: string[];
+  /** Compatibilidade com o perfil de quem vê (D59); só em processo aberto e para quem tem perfil. */
+  match: MatchResult | null;
 };
 
 /**
@@ -251,6 +258,7 @@ async function fetchCards(opts: {
   now: Date;
   /** `where` ou `orderBy` vindos de `searchSql`. */
   searching?: boolean;
+  student?: MatchStudent | null;
 }): Promise<PublicCard[]> {
   let q = db
     .select(cardColumns)
@@ -281,10 +289,16 @@ async function fetchCards(opts: {
     byOpp.set(t.opportunity_id, list);
   }
 
+  const openIds = new Set(rows.filter((r) => isOpportunityOpen(r, r.projectStatus, opts.now)).map((r) => r.id));
+  const matchInputs = opts.student ? await loadMatchOpportunities([...openIds]) : new Map();
+  const student = opts.student;
+
   return rows.map((r) => {
-    const isOpen = isOpportunityOpen(r, r.projectStatus, opts.now);
+    const isOpen = openIds.has(r.id);
     const closedOn = isOpen ? null : closedOnDate(r, opts.now);
+    const matchInput = matchInputs.get(r.id);
     return {
+      id: r.id,
       slug: r.slug,
       title: r.title,
       projectName: r.projectName,
@@ -308,6 +322,7 @@ async function fetchCards(opts: {
       isOpen,
       closedOn,
       tags: byOpp.get(r.id) ?? [],
+      match: student && matchInput ? calculateOpportunityMatch(student, matchInput) : null,
     };
   });
 }
@@ -351,10 +366,46 @@ async function countCategories(where: SQL, searching: boolean): Promise<Record<P
 
 // ---------- lista (/) ----------
 
+/**
+ * Ids da página na ordenação por compatibilidade: os candidatos (abertos primeiro, depois os mais recentes, até
+ * MATCH_SORT_MAX) são pontuados em memória e ordenados por aberto, score e recência; só então a página é cortada.
+ */
+async function matchPageIds(opts: {
+  where: SQL;
+  searching: boolean;
+  openRank: SQL;
+  recent: SQL[];
+  page: number;
+  now: Date;
+  student: MatchStudent;
+}): Promise<string[]> {
+  const q = db
+    .select({ id: opportunities.id, open: sql<boolean>`${openOpportunitySql(opts.now)}` })
+    .from(opportunities)
+    .innerJoin(projects, eq(projects.id, opportunities.projectId))
+    .where(opts.where)
+    .orderBy(opts.openRank, ...opts.recent)
+    .limit(MATCH_SORT_MAX)
+    .$dynamic();
+  const candidates = await (opts.searching
+    ? q.leftJoin(searchDocuments, eq(searchDocuments.opportunityId, opportunities.id))
+    : q);
+  const inputs = await loadMatchOpportunities(candidates.filter((c) => c.open).map((c) => c.id));
+  const score = (id: string) => {
+    const input = inputs.get(id);
+    return input ? calculateOpportunityMatch(opts.student, input).score : -1;
+  };
+  const ranked = candidates.map((c, i) => ({ id: c.id, open: c.open, score: score(c.id), i }));
+  // Estável: no empate, vale a ordem da consulta (abertos e mais recentes primeiro).
+  ranked.sort((a, b) => Number(b.open) - Number(a.open) || b.score - a.score || a.i - b.i);
+  return ranked.slice((opts.page - 1) * PAGE_SIZE, opts.page * PAGE_SIZE).map((r) => r.id);
+}
+
 export async function searchOpportunities(
   institutionId: string,
   params: VitrineParams,
   now: Date = new Date(),
+  opts: { student?: MatchStudent | null } = {},
 ): Promise<{
   items: PublicCard[];
   total: number;
@@ -378,12 +429,16 @@ export async function searchOpportunities(
     ? countQuery.leftJoin(searchDocuments, eq(searchDocuments.opportunityId, opportunities.id))
     : countQuery);
 
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const student = opts.student ?? null;
+  let sort = params.sort;
+  if (sort === "match" && !student) sort = defaultSort(params.q);
+  if (sort === "relevance" && !search) sort = defaultSort("");
+  // Na ordenação por compatibilidade, só os primeiros MATCH_SORT_MAX entram (D61).
+  const ranked = sort === "match" ? Math.min(total, MATCH_SORT_MAX) : total;
+  const pageCount = Math.max(1, Math.ceil(ranked / PAGE_SIZE));
   const page = Math.min(Math.max(params.page, 1), pageCount);
 
   const openRank = sql`case when ${openOpportunitySql(now)} then 0 else 1 end`;
-  let sort = params.sort;
-  if (sort === "relevance" && !search) sort = defaultSort("");
   const recent = [desc(opportunities.createdAt), asc(opportunities.id)];
   let order: SQL[];
   switch (sort) {
@@ -404,16 +459,29 @@ export async function searchOpportunities(
       order = recent;
   }
 
-  const items = total
-    ? await fetchCards({
-        where,
-        orderBy: [openRank, ...order],
-        limit: PAGE_SIZE,
-        offset: (page - 1) * PAGE_SIZE,
-        now,
-        searching: !!search,
-      })
-    : [];
+  let items: PublicCard[] = [];
+  if (total && sort === "match") {
+    const pageIds = await matchPageIds({ where, searching: !!search, openRank, recent, page, now, student: student! });
+    const cards = await fetchCards({
+      where: and(where, inArray(opportunities.id, pageIds))!,
+      orderBy: [asc(opportunities.id)],
+      now,
+      searching: !!search,
+      student,
+    });
+    const position = new Map(pageIds.map((id, i) => [id, i]));
+    items = cards.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+  } else if (total) {
+    items = await fetchCards({
+      where,
+      orderBy: [openRank, ...order],
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+      now,
+      searching: !!search,
+      student,
+    });
+  }
   const correction = plan?.corrected && total > 0 ? { original: plan.original, corrected: plan.corrected } : null;
   const [situationCounts, categoryCounts] = await Promise.all([
     countSituations(filtersSql(institutionId, { ...params, situation: "" }, now, search), now, !!search),

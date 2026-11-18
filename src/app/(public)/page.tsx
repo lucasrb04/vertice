@@ -31,6 +31,7 @@ const SORT_LABELS: Record<VitrineSort, string> = {
   recent: "Mais recentes",
   deadline: "Prazo mais próximo",
   popular: "Mais procurados",
+  match: "Maior compatibilidade",
 };
 
 const SORT_SUMMARY: Record<VitrineSort, string> = {
@@ -38,6 +39,7 @@ const SORT_SUMMARY: Record<VitrineSort, string> = {
   recent: "mais recentes primeiro",
   deadline: "prazo mais próximo primeiro",
   popular: "mais procurados primeiro",
+  match: "mais compatíveis primeiro",
 };
 
 /**
