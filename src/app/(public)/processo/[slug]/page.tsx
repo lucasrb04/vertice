@@ -8,6 +8,7 @@ import { cache } from "react";
 import { Shell } from "@/components/layout/shell";
 import { ReportDialog } from "@/components/moderation/report-dialog";
 import { Button } from "@/components/ui/button";
+import { MatchBadge, MatchReasons } from "@/components/vitrine/match-badge";
 import { ProjectTile } from "@/components/vitrine/project-tile";
 import { Requirements } from "@/components/vitrine/requirements";
 import { SafeMarkdown } from "@/components/vitrine/safe-markdown";
@@ -15,6 +16,8 @@ import { Schedule } from "@/components/vitrine/schedule";
 import { getMyApplicationId } from "@/lib/applications/queries";
 import { getSessionUser } from "@/lib/auth/session";
 import { logError } from "@/lib/log";
+import { calculateOpportunityMatch, type MatchResult } from "@/lib/matching/engine";
+import { loadMatchOpportunities, loadViewerMatchStudent } from "@/lib/matching/load";
 import { canReport } from "@/lib/moderation/reports";
 import { opensInFuture, opensOnLabel } from "@/lib/opportunities/status";
 import { deadlineLabel } from "@/lib/projects/labels";
@@ -32,19 +35,38 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
-type Viewer = { signedIn: boolean; myApplicationId: string | null; canReport: boolean };
-const ANONYMOUS: Viewer = { signedIn: false, myApplicationId: null, canReport: false };
+type Viewer = {
+  signedIn: boolean;
+  myApplicationId: string | null;
+  canReport: boolean;
+  /** Compatibilidade com o perfil (D59): `null` sem perfil ou com o processo encerrado. */
+  match: MatchResult | null;
+  hasMatchProfile: boolean;
+};
+const ANONYMOUS: Viewer = {
+  signedIn: false,
+  myApplicationId: null,
+  canReport: false,
+  match: null,
+  hasMatchProfile: false,
+};
 
-/** Candidatura do visitante logado e se ele pode denunciar; sem sessão ou com sessão inválida, nada. */
-async function findViewer(opportunity: { id: string; internalSelectionEnabled: boolean }): Promise<Viewer> {
+/** Candidatura, denúncia e compatibilidade do visitante logado; sem sessão ou com sessão inválida, nada. */
+async function findViewer(
+  opportunity: { id: string; internalSelectionEnabled: boolean },
+  isOpen: boolean,
+): Promise<Viewer> {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) return ANONYMOUS;
-    const [myApplicationId, reportable] = await Promise.all([
+    const [myApplicationId, reportable, student] = await Promise.all([
       opportunity.internalSelectionEnabled ? getMyApplicationId(sessionUser.id, opportunity.id) : null,
       canReport(sessionUser.id, { targetType: "OPPORTUNITY", targetId: opportunity.id }),
+      loadViewerMatchStudent(sessionUser),
     ]);
-    return { signedIn: true, myApplicationId, canReport: reportable };
+    const input = student && isOpen ? (await loadMatchOpportunities([opportunity.id])).get(opportunity.id) : undefined;
+    const match = student && input ? calculateOpportunityMatch(student, input) : null;
+    return { signedIn: true, myApplicationId, canReport: reportable, match, hasMatchProfile: !!student };
   } catch {
     // Sem o objeto do erro: o do Drizzle traz a consulta e os parâmetros.
     console.error("[processo] falha ao consultar a sessão");
@@ -96,7 +118,13 @@ export default async function ProcessoPage({ params }: Props) {
   }
 
   // Página pública: a sessão é só consultada, nunca exigida; os dados públicos acima não dependem dela.
-  const { signedIn, myApplicationId, canReport: reportable } = await findViewer(opportunity);
+  const {
+    signedIn,
+    myApplicationId,
+    canReport: reportable,
+    match,
+    hasMatchProfile,
+  } = await findViewer(opportunity, isOpen);
 
   const editalHref = opportunity.externalUrl && isHttps(opportunity.externalUrl) ? `/processo/${slug}/edital` : null;
   const opensLater = isOpen && opensInFuture(opportunity.applicationsOpenOn);
@@ -243,6 +271,27 @@ export default async function ProcessoPage({ params }: Props) {
                   Acessar edital
                 </a>
               )}
+            </div>
+          )}
+
+          {match && (
+            <section aria-labelledby="compatibilidade" className="space-y-3 rounded-2xl bg-surface p-5 shadow-card">
+              <h2 id="compatibilidade" className="text-[1.05rem] font-bold text-ink">
+                Compatibilidade com seu perfil
+              </h2>
+              <MatchBadge match={match} />
+              <MatchReasons reasons={match.reasons} />
+              <Link href="/perfil" className={sideLink}>
+                Ajustar meu perfil
+              </Link>
+            </section>
+          )}
+          {signedIn && isOpen && !hasMatchProfile && (
+            <div className="space-y-2 rounded-2xl bg-surface p-5 shadow-card">
+              <p className="text-ink-2">Monte seu perfil para ver a compatibilidade.</p>
+              <Link href="/perfil" className={sideLink}>
+                Montar perfil
+              </Link>
             </div>
           )}
 

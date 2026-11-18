@@ -30,6 +30,7 @@ import type { PublicCard } from "@/lib/public/queries";
 import { deadlineFromDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Highlighted } from "./highlighted";
+import { MatchBadge, MatchReasons } from "./match-badge";
 import { ProjectTile } from "./project-tile";
 
 const fact = "inline-flex max-w-full items-center gap-1.5 rounded-[9px] bg-fact px-2.5 py-1 text-[0.94rem] font-medium";
@@ -168,6 +169,13 @@ export function OpportunityCard({
               </li>
             ))}
           </ul>
+        )}
+
+        {card.match && (
+          <div className="mt-3.5 flex flex-wrap items-start gap-x-3.5 gap-y-2">
+            <MatchBadge match={card.match} />
+            <MatchReasons reasons={card.match.reasons} className="min-w-0 flex-1 basis-[260px] pt-0.5" />
+          </div>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-line-soft pt-3.5">

@@ -13,6 +13,7 @@ import { PublishTip } from "@/components/vitrine/publish-tip";
 import { SearchBox } from "@/components/vitrine/search-box";
 import { SituationTabs } from "@/components/vitrine/situation-tabs";
 import { SortSelect } from "@/components/vitrine/sort-select";
+import { getViewerMatchStudent } from "@/lib/matching/load";
 import { PUBLISH_TIP_COOKIE } from "@/lib/public/publish-tip";
 import { listFilterOptions, searchOpportunities } from "@/lib/public/queries";
 import { defaultSort, parseVitrineParams, type VitrineSort, vitrineHref } from "@/lib/public/search-params";
@@ -52,9 +53,9 @@ export default async function Home({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = parseVitrineParams(await searchParams);
-  const institution = await getDefaultInstitution();
+  const [institution, student] = await Promise.all([getDefaultInstitution(), getViewerMatchStudent()]);
   const [result, options, cookieStore] = await Promise.all([
-    searchOpportunities(institution.id, params),
+    searchOpportunities(institution.id, params, new Date(), { student }),
     listFilterOptions(institution.id),
     cookies(),
   ]);
@@ -73,10 +74,18 @@ export default async function Home({
     });
   }
 
-  const sortOptions: VitrineSort[] = params.q
-    ? ["relevance", "recent", "deadline", "popular"]
-    : ["recent", "deadline", "popular"];
-  const sortValue = params.sort === "relevance" && !params.q ? defaultSort("") : params.sort;
+  // "Maior compatibilidade" só para quem tem perfil (D61); sem perfil, `sort=match` vale o padrão.
+  const sortOptions: VitrineSort[] = [
+    ...(params.q ? (["relevance"] as const) : []),
+    "recent",
+    "deadline",
+    "popular",
+    ...(student ? (["match"] as const) : []),
+  ];
+  const sortValue =
+    (params.sort === "relevance" && !params.q) || (params.sort === "match" && !student)
+      ? defaultSort(params.q)
+      : params.sort;
   // O padrão vai como valor vazio: assim, buscar a partir de uma lista sem `q` cai em "Relevância".
   const sortParam = (s: VitrineSort) => (s === defaultSort(params.q) ? "" : s);
 
