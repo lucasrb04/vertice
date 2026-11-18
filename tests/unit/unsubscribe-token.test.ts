@@ -28,16 +28,12 @@ describe("token de descadastro", () => {
     expect(verifyUnsubscribeToken(createUnsubscribeToken(ANA, SECRET), "t".repeat(32))).toBeNull();
   });
 
-  it.each([
-    "",
-    null,
-    undefined,
-    "abc",
-    "a.b.c",
-    `${Buffer.from("nao-e-uuid").toString("base64url")}.xyz`,
-  ])("entrada malformada %s devolve null", (token) => {
-    expect(verifyUnsubscribeToken(token, SECRET)).toBeNull();
-  });
+  it.each(["", null, undefined, "abc", "a.b.c", `${Buffer.from("nao-e-uuid").toString("base64url")}.xyz`])(
+    "entrada malformada %s devolve null",
+    (token) => {
+      expect(verifyUnsubscribeToken(token, SECRET)).toBeNull();
+    },
+  );
 
   it("não assina id que não é UUID", () => {
     expect(() => createUnsubscribeToken("1", SECRET)).toThrow();
