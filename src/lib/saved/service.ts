@@ -87,7 +87,8 @@ export async function savedIdsAmong(userId: string, opportunityIds: string[]): P
  */
 export async function listSavedOpportunities(user: AuthUser, now: Date = new Date()): Promise<SavedItem[]> {
   const isOpen = sql<boolean>`(${openOpportunitySql(now)})`;
-  const closedOrder = sql`coalesce(${opportunities.closedAt}, ${opportunities.deadlineAt})`;
+  // Projeto arquivado encerra o processo com o prazo ainda adiante: limita ao agora para não passar à frente.
+  const closedOrder = sql`least(coalesce(${opportunities.closedAt}, ${opportunities.deadlineAt}), ${now.toISOString()}::timestamptz)`;
   const rows = await db
     .select({
       id: opportunities.id,

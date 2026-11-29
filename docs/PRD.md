@@ -79,7 +79,6 @@ Dentro de cada projeto cadastrado, os membros gestores possuem um dos seguintes 
 3. **Sistema de Tags Abertas com Normalização:**
    * Ao cadastrar ou editar uma vaga, o líder do projeto pode selecionar tags existentes em um *Combobox* com busca instantânea **ou criar uma nova tag na hora** simplesmente digitando e pressionando `Enter`.
    * **Regra de Higienização Automática:** Ao criar uma tag, o backend gera um `slug` normalizado (minúsculo, sem acentos, sem caracteres especiais extras, ex: `"React.js"` e `"react js"` $\rightarrow$ verificam colisão por similaridade/slug) para evitar duplicatas triviais e manter a eficácia do algoritmo de recomendação.
-* **Salvar processos (RF14 do TCC; implementado na R7, D66):** o estudante logado salva processos abertos pela página do processo ou pelo card e os vê em "Processos salvos" no `/painel`, de onde pode removê-los (até 50). O visitante que clica em "Salvar processo" passa pelo login e volta à página. Lembretes de prazo por e-mail ficaram fora.
 
 ### RF02 — Onboarding Rápido e Perfil Profundo do Aluno
 1. **Onboarding em 3 Passos (< 60 segundos após primeiro login):**
@@ -141,6 +140,8 @@ Na UNIFEI, a inscrição formal costuma passar por um edital oficial, mas o cont
    * **Acesso livre sem login:** Qualquer visitante pode clicar e ser redirecionado imediatamente para o link externo (PDF do edital, SIGAA, Google Forms, etc.).
    * **Telemetria para o Projeto:** O clique passa por um endpoint/action de redirecionamento ou beacon que incrementa o contador de **Cliques no Edital** daquela vaga (deduplicado por visitante/dia via hash HMAC de IP + User-Agent; o IP bruto nunca é armazenado).
    * Se a vaga **não** usa a Seleção pela Plataforma e o aluno estiver logado, ele pode marcar o botão *"Já me inscrevi neste edital"* para salvar a vaga na sua aba *"Minhas Candidaturas"* e receber lembretes de prazo.
+3. **Salvar processos (RF14 do TCC; implementado na R7, D66):**
+   * O estudante logado salva processos abertos pela página do processo ou pelo card e os vê em "Processos salvos" no `/painel`, de onde pode removê-los (até 50). O visitante que clica em "Salvar processo" passa pelo login e volta à página. Lembretes de prazo por e-mail ficaram fora.
 
 ### RF06 — Sistema de E-mails Transacionais e Alertas de Match
 Integrado via **Resend + React Email**, com templates limpos e responsivos:

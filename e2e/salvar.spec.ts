@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { closeTestDb, expectNoAxeViolations, insertProcess, loginAs } from "./helpers";
+import { closeProcess, closeTestDb, expectNoAxeViolations, insertProcess, loginAs } from "./helpers";
 
 test.afterAll(closeTestDb);
 
@@ -47,12 +47,47 @@ test("salva pelo card sem abrir o processo", async ({ page }) => {
   const button = page.getByRole("button", { name: `Salvar ${title}` });
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("status").filter({ hasText: "Processo salvo." })).toBeAttached();
   await expect(page).toHaveURL(new RegExp(`/projeto/${project.slug}$`));
   await page.reload();
   await expect(page.getByRole("button", { name: `Salvar ${title}` })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/painel");
   await expect(saved(page).getByRole("link", { name: title })).toBeVisible();
+});
+
+test("processo encerrado depois de salvo: o botão continua na página e remove com aviso", async ({ page }) => {
+  await student(page);
+  const title = `Encerrado salvo ${Date.now().toString(36)}`;
+  const { opportunity } = await insertProcess({ title });
+  await page.goto(`/processo/${opportunity.slug}`);
+  await page.getByRole("button", { name: "Salvar processo" }).click();
+  // O aria-pressed muda na hora; o aviso só vem com a resposta do servidor.
+  await expect(page.getByRole("status").filter({ hasText: "Processo salvo." })).toBeVisible();
+  await closeProcess(opportunity.id);
+
+  await page.goto(`/processo/${opportunity.slug}`);
+  await expect(page.getByText("Processo encerrado")).toBeVisible();
+  const button = page.getByRole("button", { name: "Salvar processo" });
+  await button.click();
+  await expect(page.getByRole("status").filter({ hasText: "Processo removido dos salvos." })).toBeVisible();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(button).toBeFocused();
+});
+
+test("no card, a recusa aparece na tela", async ({ page }) => {
+  await student(page);
+  const title = `Card recusado ${Date.now().toString(36)}`;
+  const { project, opportunity } = await insertProcess({ title });
+  await page.goto(`/projeto/${project.slug}`);
+  // Encerra depois de a página carregar: o servidor recusa e o botão volta ao estado anterior.
+  await closeProcess(opportunity.id);
+  const button = page.getByRole("button", { name: `Salvar ${title}` });
+  await button.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Este processo não está mais aberto para salvar." }),
+  ).toBeVisible();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
 });
 
 test("visitante: o botão leva ao login e volta para o processo; o card não mostra o botão", async ({ page }) => {

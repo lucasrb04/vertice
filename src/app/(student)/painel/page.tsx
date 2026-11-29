@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Shell } from "@/components/layout/shell";
 import { Button } from "@/components/ui/button";
 import { ProjectTile } from "@/components/vitrine/project-tile";
-import { RemoveSavedButton } from "@/components/vitrine/save-button";
+import { RemoveSavedButton, SavedListNotice } from "@/components/vitrine/save-button";
 import { APPLICATION_STATUS_LABELS, IN_PROGRESS_STATUSES } from "@/lib/applications/labels";
 import { listMyApplications } from "@/lib/applications/queries";
 import { requireAuthPage } from "@/lib/auth/guards";
@@ -193,35 +193,42 @@ export default async function PainelPage() {
 
       <section aria-labelledby="processos-salvos" className={cn(panel, "mt-5")}>
         <div className={panelHead}>
-          <h2 id="processos-salvos" className={panelTitle}>
+          <h2 id="processos-salvos" tabIndex={-1} className={cn(panelTitle, "outline-none")}>
             Processos salvos
           </h2>
         </div>
-        {saved.length === 0 ? (
-          <div className="space-y-1 px-5 py-5 text-ink-2 sm:px-6">
-            <p>Você ainda não salvou nenhum processo.</p>
-            <p>Use o botão "Salvar processo" na página do processo para guardar e ver depois aqui.</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-line">
-            {saved.map((item) => (
-              <li key={item.id} className="flex items-center gap-3.5 px-5 py-3.5 sm:px-6">
-                <ProjectTile category={item.category} name={item.projectName} acronym={item.projectAcronym} size="sm" />
-                <span className="min-w-0 flex-1 space-y-0.5">
-                  <Link
-                    href={`/processo/${item.slug}`}
-                    className="block font-semibold [overflow-wrap:anywhere] text-ink underline-offset-4 hover:underline"
-                  >
-                    {item.title}
-                  </Link>
-                  <span className="block text-sm [overflow-wrap:anywhere] text-ink-2">{item.projectName}</span>
-                  <SavedWhen item={item} />
-                </span>
-                <RemoveSavedButton opportunityId={item.id} title={item.title} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <SavedListNotice headingId="processos-salvos">
+          {saved.length === 0 ? (
+            <div className="space-y-1 px-5 py-5 text-ink-2 sm:px-6">
+              <p>Você ainda não salvou nenhum processo.</p>
+              <p>Use o botão "Salvar processo" na página do processo para guardar e ver depois aqui.</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-line">
+              {saved.map((item) => (
+                <li key={item.id} className="flex items-center gap-3.5 px-5 py-3.5 sm:px-6">
+                  <ProjectTile
+                    category={item.category}
+                    name={item.projectName}
+                    acronym={item.projectAcronym}
+                    size="sm"
+                  />
+                  <span className="min-w-0 flex-1 space-y-0.5">
+                    <Link
+                      href={`/processo/${item.slug}`}
+                      className="block font-semibold [overflow-wrap:anywhere] text-ink underline-offset-4 hover:underline"
+                    >
+                      {item.title}
+                    </Link>
+                    <span className="block text-sm [overflow-wrap:anywhere] text-ink-2">{item.projectName}</span>
+                    <SavedWhen item={item} />
+                  </span>
+                  <RemoveSavedButton opportunityId={item.id} title={item.title} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </SavedListNotice>
       </section>
     </Shell>
   );
