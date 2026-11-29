@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, opportunities, opportunityTags, projects, searchDocuments, tags } from "@/db/schema";
 import { calculateOpportunityMatch, type MatchResult, type MatchStudent } from "@/lib/matching/engine";
-import { loadMatchOpportunities } from "@/lib/matching/load";
+import { loadMatchOpportunities } from "@/lib/matching/inputs";
 import { closedOnDate, isOpportunityOpen, openOpportunitySql } from "@/lib/opportunities/status";
 import type { ProjectCategory, ScholarshipType } from "@/lib/projects/labels";
 import {

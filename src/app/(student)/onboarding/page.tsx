@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/layout/shell";
 import { OnboardingWizard } from "@/components/profile/onboarding-wizard";
+import { getEnv } from "@/env";
 import { requireAuthPage } from "@/lib/auth/guards";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getProfile } from "@/lib/profile/service";
@@ -31,7 +32,13 @@ export default async function OnboardingPage({
       <h1 className="text-[1.75rem] leading-tight font-extrabold text-ink">Monte seu perfil</h1>
       <p className="mt-2 text-ink-2">Leva menos de um minuto. Se você só vai publicar processos, pode pular.</p>
       <div className="mt-6">
-        <OnboardingWizard initial={profile} courses={courses} areaTags={areaTags} next={next} />
+        <OnboardingWizard
+          initial={profile}
+          courses={courses}
+          areaTags={areaTags}
+          next={next}
+          alertsEnabled={getEnv().EMAIL_ALERTS_ENABLED}
+        />
       </div>
     </Shell>
   );

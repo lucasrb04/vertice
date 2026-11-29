@@ -7,7 +7,7 @@
 # visitantes passam a dividir um único limite.
 {$APP_DOMAIN} {
 	# Log de acessos (JSON no stdout, vai para o journald, retenção de 14 dias). Cookie e Authorization
-	# já saem mascarados pelo Caddy; o código e o state do OAuth saem da URL registrada.
+	# já saem mascarados pelo Caddy; o código e o state do OAuth e o token de descadastro saem da URL registrada.
 	log {
 		format filter {
 			wrap json
@@ -15,6 +15,7 @@
 				request>uri query {
 					delete code
 					delete state
+					delete token
 				}
 			}
 		}

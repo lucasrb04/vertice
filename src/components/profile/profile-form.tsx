@@ -32,10 +32,13 @@ export function ProfileForm({
   initial,
   courses,
   areaTags,
+  alertsEnabled,
 }: {
   initial: ProfileView;
   courses: { id: string; name: string }[];
   areaTags: ProfileTag[];
+  /** Mostra a opção dos alertas por e-mail só quando eles estão ligados (EMAIL_ALERTS_ENABLED, D65). */
+  alertsEnabled: boolean;
 }) {
   const router = useRouter();
   const draft = useProfileDraft(initial, Object.fromEntries(areaTags.map((t) => [t.id, t.name])));
@@ -83,9 +86,11 @@ export function ProfileForm({
       <Section title="Links">
         <LinkFields draft={draft} />
       </Section>
-      <Section title="Alertas">
-        <AlertsField draft={draft} />
-      </Section>
+      {alertsEnabled && (
+        <Section title="Alertas">
+          <AlertsField draft={draft} />
+        </Section>
+      )}
       <FormMessage message={message} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" size="lg" disabled={pending}>

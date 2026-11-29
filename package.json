@@ -22,7 +22,8 @@
     "db:search:rebuild": "tsx --env-file-if-exists=.env src/db/search-rebuild.ts",
     "test:e2e": "playwright test",
     "test:coverage": "vitest run --coverage",
-    "db:migrate:deploy": "tsx --env-file-if-exists=.env src/db/migrate.ts"
+    "db:migrate:deploy": "tsx --env-file-if-exists=.env src/db/migrate.ts",
+    "jobs:alerts": "tsx --env-file-if-exists=.env src/jobs/send-alerts.ts"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

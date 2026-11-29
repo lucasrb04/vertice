@@ -71,9 +71,9 @@ describe("Caddyfile", () => {
     expect(caddyfile).toMatch(/^www\.\{\$APP_DOMAIN\} \{\n\tredir https:\/\/\{\$APP_DOMAIN\}\{uri\} permanent\n\}$/m);
   });
 
-  it("registra os acessos sem o código e o state do OAuth na URL", () => {
+  it("registra os acessos sem o código e o state do OAuth nem o token de descadastro na URL", () => {
     expect(caddyfile).toMatch(/^\s+log \{$/m);
-    expect(caddyfile).toMatch(/request>uri query \{\s+delete code\s+delete state\s+\}/);
+    expect(caddyfile).toMatch(/request>uri query \{\s+delete code\s+delete state\s+delete token\s+\}/);
   });
 });
 
@@ -107,5 +107,16 @@ describe(".env de produção", () => {
       const [key, value] = [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)];
       if (/SECRET|PASSWORD|API_KEY|CLIENT_ID/.test(key)) expect(value, key).toBe("");
     }
+  });
+});
+
+describe("script dos alertas (D62)", () => {
+  const dockerfile = readFileSync("Dockerfile", "utf8");
+  const migrateStage = dockerfile.slice(dockerfile.indexOf("FROM runtime AS migrate"));
+  const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+
+  it("a imagem migrate traz src/jobs e o package.json tem jobs:alerts", () => {
+    expect(migrateStage).toMatch(/^COPY src\/jobs \.\/src\/jobs$/m);
+    expect(scripts["jobs:alerts"]).toBe("tsx --env-file-if-exists=.env src/jobs/send-alerts.ts");
   });
 });

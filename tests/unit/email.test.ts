@@ -80,6 +80,14 @@ describe("sendEmail", () => {
     expect(arg).toMatchObject({ from: FROM, to: "aluno@unifei.edu.br", subject: "Assunto" });
     expect(arg.html).toContain("oi");
     expect(arg.text).toContain("oi");
+    expect(arg).not.toHaveProperty("headers");
+  });
+
+  it("repassa os cabeçalhos pedidos", async () => {
+    sendMock.mockResolvedValue({ data: { id: "1" }, error: null });
+    const headers = { "List-Unsubscribe": "<https://x/api/descadastro?token=t>" };
+    expect(await sendEmail({ ...msg(), headers }, withKey)).toBe(true);
+    expect(sendMock.mock.calls[0]![0].headers).toEqual(headers);
   });
 
   it("erro devolvido ou lançado pelo provedor vira false, sem dados do aluno no log", async () => {
@@ -135,7 +143,8 @@ describe("limite do provedor", () => {
 
   it("lote vai numa chamada só, cada um com seu destinatário, HTML e texto", async () => {
     batchMock.mockResolvedValue({ data: { data: [{ id: "1" }, { id: "2" }] }, error: null });
-    const count = await sendEmailBatch([msg(), { ...msg(), to: "bia@unifei.edu.br" }], withKey);
+    const headers = { "List-Unsubscribe": "<https://x/api/descadastro?token=t>" };
+    const count = await sendEmailBatch([msg(), { ...msg(), to: "bia@unifei.edu.br", headers }], withKey);
     expect(count).toBe(2);
     expect(batchMock).toHaveBeenCalledTimes(1);
     expect(sendMock).not.toHaveBeenCalled();
@@ -144,6 +153,8 @@ describe("limite do provedor", () => {
     expect(emails[0]).toMatchObject({ from: FROM, subject: "Assunto" });
     expect(emails[0].html).toContain("oi");
     expect(emails[0].text).toContain("oi");
+    expect(emails[0]).not.toHaveProperty("headers");
+    expect(emails[1].headers).toEqual(headers);
     // Um endereço recusado não derruba os outros.
     expect(options).toMatchObject({ batchValidation: "permissive" });
   });

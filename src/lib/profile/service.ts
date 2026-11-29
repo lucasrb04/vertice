@@ -128,3 +128,13 @@ export async function skipOnboarding(user: AuthUser): Promise<void> {
     .values({ userId: user.id, onboardingCompleted: true })
     .onConflictDoUpdate({ target: studentProfiles.userId, set: { onboardingCompleted: true } });
 }
+
+/** Descadastro pelo link do e-mail (D64): desliga os alertas; `false` se não havia perfil com eles ligados. */
+export async function disableEmailAlerts(userId: string): Promise<boolean> {
+  const rows = await db
+    .update(studentProfiles)
+    .set({ emailAlertsEnabled: false, updatedAt: new Date() })
+    .where(and(eq(studentProfiles.userId, userId), eq(studentProfiles.emailAlertsEnabled, true)))
+    .returning({ userId: studentProfiles.userId });
+  return rows.length > 0;
+}

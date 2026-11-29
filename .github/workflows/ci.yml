@@ -152,6 +152,8 @@ jobs:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           INITIAL_ADMIN_EMAIL: ${{ vars.INITIAL_ADMIN_EMAIL }}
+          # Alertas por e-mail (D65): sem a variável no GitHub, ficam desligados.
+          EMAIL_ALERTS_ENABLED: ${{ vars.EMAIL_ALERTS_ENABLED || 'false' }}
         run: |
           umask 077
           mkdir -p ~/.ssh
@@ -167,6 +169,7 @@ jobs:
             printf '%s\n' "NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL"
             printf '%s\n' "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY" "TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY"
             printf '%s\n' "RESEND_API_KEY=$RESEND_API_KEY" "EMAIL_FROM=$EMAIL_FROM" "INITIAL_ADMIN_EMAIL=$INITIAL_ADMIN_EMAIL"
+            printf '%s\n' "EMAIL_ALERTS_ENABLED=$EMAIL_ALERTS_ENABLED"
           } > "$RUNNER_TEMP/vertice.env"
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "deploy@$DEPLOY_HOST" "$GITHUB_SHA" < "$RUNNER_TEMP/vertice.env"
       - name: Apaga chave e .env do runner

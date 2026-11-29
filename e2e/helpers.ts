@@ -23,6 +23,7 @@ import {
   users,
 } from "../src/db/schema";
 import { assertTestDatabase } from "../src/db/test-db-guard";
+import { createUnsubscribeToken } from "../src/lib/email/unsubscribe-token";
 
 // O processo do Playwright não tem o ambiente do servidor: conecta direto no banco de .env.test.
 const testEnv = parseEnv(readFileSync(".env.test", "utf8"));
@@ -210,6 +211,33 @@ export async function setStudentProfile(
         .values({ userId: user!.id, tagId: await tagId(name), relationType });
     }
   }
+}
+
+async function userId(email: string): Promise<string> {
+  const [user] = await getDb().select({ id: users.id }).from(users).where(eq(users.email, email));
+  if (!user) throw new Error(`Usuário ${email} ausente.`);
+  return user.id;
+}
+
+/** Liga ou desliga os alertas por e-mail de um usuário já criado. */
+export async function setEmailAlerts(email: string, enabled: boolean) {
+  await getDb()
+    .insert(studentProfiles)
+    .values({ userId: await userId(email), emailAlertsEnabled: enabled })
+    .onConflictDoUpdate({ target: studentProfiles.userId, set: { emailAlertsEnabled: enabled } });
+}
+
+export async function emailAlertsEnabled(email: string): Promise<boolean | undefined> {
+  const [row] = await getDb()
+    .select({ on: studentProfiles.emailAlertsEnabled })
+    .from(studentProfiles)
+    .where(eq(studentProfiles.userId, await userId(email)));
+  return row?.on;
+}
+
+/** Token do link de descadastro, assinado com o mesmo segredo do servidor de teste. */
+export async function unsubscribeTokenFor(email: string): Promise<string> {
+  return createUnsubscribeToken(await userId(email), testEnv.BETTER_AUTH_SECRET);
 }
 
 /** Remove todos os processos, para testes que dependem da vitrine vazia ou de uma ordem exata. */

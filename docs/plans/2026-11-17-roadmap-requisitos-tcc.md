@@ -28,7 +28,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | `2026-11-17-axe-zoom-confirmacao-design.md` | `2026-11-17-axe-zoom-confirmacao.md` | feito (2026-11-17) |
 | R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | `2026-11-18-perfil-onboarding-design.md` | `2026-11-18-perfil-onboarding.md` | feito (2026-11-18) |
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | `2026-11-18-motor-compatibilidade-design.md` | `2026-11-18-motor-compatibilidade.md` | feito (2026-11-18) |
-| R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | | | pendente |
+| R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | `2026-11-18-alertas-email-design.md` | `2026-11-18-alertas-email.md` | feito (2026-11-18), desligado (D65) |
 | R7 | V7 Salvar e lembretes de prazo | RF14 | M/G | R6 | | | pendente |
 | R8 | V8 Seed de demonstração e capturas | 4.6 | M | R7 | | | pendente |
 
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D62**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D66**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
@@ -352,6 +352,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-17 | R3 | 50 / 435 | 37 / 369 | 16 / 138 | +7 de unidade (resumos da confirmação) e +27 de ponta a ponta: `acessibilidade-axe.spec.ts` (16: oito telas × dois modos de cor), `zoom-200.spec.ts` (8), 2 casos "Voltar não grava nada" e o link http barrado no passo 1; `candidatura`, `publicar`, `painel-projeto` (duplicar até publicar) e `paginas-publicas` passam pelo diálogo. |
 | 2026-11-18 | R4 | 51 / 447 | 39 / 388 | 17 / 152 | +12 de unidade (`profile-validation.test.ts` com 9, `next-path.test.ts` com 3), +19 de integração (`profile-service.test.ts` com 16, `profile-migration.test.ts` com 3) e +14 de ponta a ponta (`onboarding.spec.ts`: perfil, onboarding, pular, `next` externo, links preservados, candidatura pré-preenchida, axe e 640 px em `/perfil` e nos 3 passos). |
 | 2026-11-18 | R5 | 53 / 465 | 40 / 403 | 18 / 157 | +18 de unidade (`matching-engine.test.ts` com 17: cada termo da fórmula com valores à mão, faixas, motivos, arredondamento; `match-badge.test.tsx` com 1), +15 de integração (`matching.test.ts`: carregador, snapshot, vitrine com selo, ordenação, paginação, busca, página do processo) e +5 de ponta a ponta (`compatibilidade.spec.ts`). |
+| 2026-11-18 | R6 | 55 / 480 | 42 / 427 | 19 / 161 | +15 de unidade (`unsubscribe-token.test.ts` com 12, cabeçalhos em `email.test.ts`, `alerts-imports.test.ts` prova que o serviço não puxa `next/headers` nem o Better-Auth, imagem `migrate` com `src/jobs`), +24 de integração (`alerts-service.test.ts` com 15: score 80 × 79, opt-in, exclusões, moderação e janela, conteúdo e cabeçalhos, repetição, concorrência, falha do provedor e os três limites; `unsubscribe-route.test.ts` com 5; `disableEmailAlerts`, índice único e carregador em lote) e +4 de ponta a ponta (`descadastro.spec.ts`). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -393,3 +394,13 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   combinações (49,5 virava 49 e a faixa caía de média para baixa); corrigido e coberto por teste. Ficaram de fora: o
   selo na página do projeto, o snapshot no Kanban (só é gravado), e processos além do 500º no modo de ordenação por
   compatibilidade (D61).
+
+- R6 (2026-11-18): disparo por cron de hora em hora na imagem `migrate` (D62), sem cursor: janela de 72 h mais a tabela
+  de entregas. A revisão de código achou que o teto de 50 e-mails **por execução** permitia até 1.200 por dia e
+  esgotaria a cota de 100 do Resend, derrubando os e-mails de candidatura; virou teto global de 50 em 24 h, com
+  prioridade a quem recebeu menos (D63). O token de descadastro deriva do `BETTER_AUTH_SECRET` e não expira (D64);
+  o log de acessos do Caddy passou a apagar o `token` da URL. O script foi rodado dentro da imagem `migrate` construída
+  localmente. Ficaram de fora: digest, alerta ao editar processo, preferência de frequência e reativar pelo e-mail.
+  **Desligados em 2026-11-29 (D65):** o autor não quer enviar alertas no MVP; o código e os testes ficam, atrás da
+  variável `EMAIL_ALERTS_ENABLED` (padrão `false`): o script sai sem enviar, a opção some do perfil e o cron não é
+  instalado.

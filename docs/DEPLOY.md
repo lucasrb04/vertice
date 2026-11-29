@@ -85,6 +85,7 @@ Em *Settings → Secrets and variables → Actions → Variables* (do repositór
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | já cadastrada: `https://verticehub.online` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare → Turnstile → widget → Site Key |
+| `EMAIL_ALERTS_ENABLED` | opcional: `true` liga os alertas por e-mail (§10); ausente vale `false` (D65) |
 
 **Não edite o `/opt/vertice/.env` à mão:** o próximo deploy o sobrescreve com o que está no GitHub. Para trocar um
 segredo, mude no GitHub e rode o job de novo (*Actions → ci → Re-run jobs*). Valores não podem ter `$`, aspas, crase
@@ -191,3 +192,29 @@ mesmos portões antes do deploy; só deixa de existir a revisão por PR.
 com as faixas IPv4/IPv6 da Cloudflare e use o IP de `CF-Connecting-IP`. Sem isso, o app vê o IP da Cloudflare em
 toda requisição e todos os visitantes passam a dividir um único limite de buscas. Na Cloudflare, use SSL **Full
 (strict)**. A mudança passa pela pipeline como qualquer outra.
+
+## 10. Alertas por e-mail (cron)
+
+**Os alertas estão desligados (D65): não instale este cron.** Sem `EMAIL_ALERTS_ENABLED=true` no `.env`, o script só
+grava `[alertas] desligados (D65); nada a enviar` e sai, e a opção de alertas não aparece no perfil. Para ligar, crie a
+variável `EMAIL_ALERTS_ENABLED` com `true` no GitHub (*Settings → Secrets and variables → Actions → Variables*), rode o
+deploy de novo e siga o resto desta seção.
+
+O script dos alertas (D62) roda de hora em hora na imagem `migrate` da versão no ar. Instale uma vez no crontab do
+`deploy` (`sudo -u deploy crontab -e`), ao lado da linha do backup:
+
+```
+7 * * * * cd /opt/vertice && IMAGE_TAG=$(cat RELEASE) flock -n /tmp/vertice-alerts.lock docker compose -f compose.prod.yml --env-file .env -p vertice run --rm migrate jobs:alerts >> backups/jobs.log 2>&1
+```
+
+O `flock` evita duas execuções ao mesmo tempo (a tabela de entregas já impede e-mail repetido, D63). Cada execução
+grava uma linha `[alertas] candidatos=N emails=N processos=N falhas=N` em `backups/jobs.log`, sem e-mails nem nomes.
+Para rodar à mão:
+
+```bash
+ssh vertice
+sudo -u deploy sh -c 'cd /opt/vertice && IMAGE_TAG=$(cat RELEASE) docker compose -f compose.prod.yml --env-file .env -p vertice run --rm migrate jobs:alerts'
+```
+
+Sem `RESEND_API_KEY` o envio é ignorado e as reservas são desfeitas (`falhas` conta cada pessoa). O descadastro não
+usa segredo novo: o token deriva do `BETTER_AUTH_SECRET` (D64).

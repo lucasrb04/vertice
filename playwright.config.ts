@@ -27,6 +27,8 @@ export default defineConfig({
       // A origem do navegador é :3100; a rota /api/sign-out rejeita requisições de outra origem.
       BETTER_AUTH_URL: BASE_URL,
       NEXT_PUBLIC_APP_URL: BASE_URL,
+      // Os testes do onboarding marcam a opção dos alertas, que só aparece com eles ligados (D65).
+      EMAIL_ALERTS_ENABLED: "true",
     },
   },
 });

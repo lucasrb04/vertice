@@ -1,4 +1,4 @@
-# Duas imagens finais (D44): `app` (Next.js standalone) e `migrate` (migrations, seed e rebuild da busca,
+# Duas imagens finais (D44): `app` (Next.js standalone) e `migrate` (migrations, seed, rebuild da busca e alertas,
 # que precisam de tsx, ausente do standalone). Nenhum segredo entra no build.
 #
 # As imagens finais partem de `runtime`: o node:22-alpine sem npm, corepack e yarn. Eles só servem para
@@ -58,6 +58,7 @@ COPY drizzle ./drizzle
 COPY src/env.ts ./src/env.ts
 COPY src/db ./src/db
 COPY src/lib ./src/lib
+COPY src/jobs ./src/jobs
 # Arquivos de produção que o deploy.sh copia para /opt/vertice na VM.
 COPY deploy /deploy
 USER node

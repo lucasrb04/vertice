@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
-import { studentTags, tags } from "@/db/schema";
+import { studentProfiles, studentTags, tags } from "@/db/schema";
 import { runSeed } from "@/db/seed";
 import { NotFoundError } from "@/lib/auth/errors";
 import { ValidationError } from "@/lib/domain-errors";
-import { getProfile, saveProfile, skipOnboarding } from "@/lib/profile/service";
+import { disableEmailAlerts, getProfile, saveProfile, skipOnboarding } from "@/lib/profile/service";
 import { tagCreationLimiter } from "@/lib/security/rate-limit";
 import { listAreaTags } from "@/lib/tags/service";
 import { getDefaultInstitution } from "@/lib/tenant";
@@ -182,6 +182,23 @@ describe("skipOnboarding", () => {
     await saveProfile(user, { currentSemester: 3, interests: [{ id: python.id }] });
     await skipOnboarding(user);
     expect(await getProfile(user)).toMatchObject({ currentSemester: 3, interests: [{ name: "Python" }] });
+  });
+});
+
+describe("disableEmailAlerts", () => {
+  it("desliga os alertas de quem tinha ligado e só dele", async () => {
+    const [ana, bia] = await Promise.all([student(), student()]);
+    for (const user of [ana, bia]) await saveProfile(user, { emailAlertsEnabled: true });
+    expect(await disableEmailAlerts(ana.id)).toBe(true);
+    expect((await getProfile(ana)).emailAlertsEnabled).toBe(false);
+    expect((await getProfile(bia)).emailAlertsEnabled).toBe(true);
+    expect(await disableEmailAlerts(ana.id)).toBe(false);
+  });
+
+  it("sem perfil devolve false e não cria linha", async () => {
+    const user = await student();
+    expect(await disableEmailAlerts(user.id)).toBe(false);
+    expect(await db.select().from(studentProfiles).where(eq(studentProfiles.userId, user.id))).toEqual([]);
   });
 });
 

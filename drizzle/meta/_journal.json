@@ -78,6 +78,13 @@
       "when": 1794989195449,
       "tag": "0010_alertas_opt_in",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795006303134,
+      "tag": "0011_alertas_entregas",
+      "breakpoints": true
     }
   ]
 }
