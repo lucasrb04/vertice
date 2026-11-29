@@ -20,6 +20,12 @@ const schema = z
       .enum(["true", "false"])
       .default("false")
       .transform((v) => v === "true"),
+    // Alertas por e-mail de processos compatíveis (D62–D65): desligados por padrão. Controla o script agendado e a
+    // opção no onboarding e em "Meu perfil".
+    EMAIL_ALERTS_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z
       .string()
       .trim()

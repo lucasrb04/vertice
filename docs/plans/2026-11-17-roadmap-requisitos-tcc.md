@@ -401,5 +401,6 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   prioridade a quem recebeu menos (D63). O token de descadastro deriva do `BETTER_AUTH_SECRET` e não expira (D64);
   o log de acessos do Caddy passou a apagar o `token` da URL. O script foi rodado dentro da imagem `migrate` construída
   localmente. Ficaram de fora: digest, alerta ao editar processo, preferência de frequência e reativar pelo e-mail.
-  **Desligados em 2026-11-29 (D65):** o autor não quer enviar alertas no MVP; o código e os testes ficam, o script sai
-  sem enviar (`ALERTS_ENABLED = false`) e o cron não é instalado. A opção no perfil continua gravando a preferência.
+  **Desligados em 2026-11-29 (D65):** o autor não quer enviar alertas no MVP; o código e os testes ficam, atrás da
+  variável `EMAIL_ALERTS_ENABLED` (padrão `false`): o script sai sem enviar, a opção some do perfil e o cron não é
+  instalado.

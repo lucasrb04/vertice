@@ -85,6 +85,7 @@ Em *Settings → Secrets and variables → Actions → Variables* (do repositór
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | já cadastrada: `https://verticehub.online` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare → Turnstile → widget → Site Key |
+| `EMAIL_ALERTS_ENABLED` | opcional: `true` liga os alertas por e-mail (§10); ausente vale `false` (D65) |
 
 **Não edite o `/opt/vertice/.env` à mão:** o próximo deploy o sobrescreve com o que está no GitHub. Para trocar um
 segredo, mude no GitHub e rode o job de novo (*Actions → ci → Re-run jobs*). Valores não podem ter `$`, aspas, crase
@@ -194,9 +195,10 @@ toda requisição e todos os visitantes passam a dividir um único limite de bus
 
 ## 10. Alertas por e-mail (cron)
 
-**Os alertas estão desligados (D65): não instale este cron.** Enquanto `ALERTS_ENABLED` for `false` em
-`src/lib/alerts/service.ts`, o script só grava `[alertas] desligados (D65); nada a enviar` e sai. Para religar, troque a
-constante para `true`, faça o deploy e siga o resto desta seção.
+**Os alertas estão desligados (D65): não instale este cron.** Sem `EMAIL_ALERTS_ENABLED=true` no `.env`, o script só
+grava `[alertas] desligados (D65); nada a enviar` e sai, e a opção de alertas não aparece no perfil. Para ligar, crie a
+variável `EMAIL_ALERTS_ENABLED` com `true` no GitHub (*Settings → Secrets and variables → Actions → Variables*), rode o
+deploy de novo e siga o resto desta seção.
 
 O script dos alertas (D62) roda de hora em hora na imagem `migrate` da versão no ar. Instale uma vez no crontab do
 `deploy` (`sudo -u deploy crontab -e`), ao lado da linha do backup:

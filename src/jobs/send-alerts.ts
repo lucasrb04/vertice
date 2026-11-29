@@ -1,8 +1,10 @@
 import { closeDb } from "@/db";
-import { ALERTS_ENABLED, sendOpportunityAlerts } from "@/lib/alerts/service";
+import { getEnv } from "@/env";
+import { sendOpportunityAlerts } from "@/lib/alerts/service";
 
 async function run(): Promise<void> {
-  if (!ALERTS_ENABLED) {
+  // Desligados por padrão (D65): sem EMAIL_ALERTS_ENABLED=true nem consulta o banco.
+  if (!getEnv().EMAIL_ALERTS_ENABLED) {
     console.log("[alertas] desligados (D65); nada a enviar");
     return;
   }

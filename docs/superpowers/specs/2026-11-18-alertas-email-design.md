@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-18 · **Rodada:** R6 do `docs/plans/2026-11-17-roadmap-requisitos-tcc.md` · **Backlog:** V6
 
-> **Desligado em 2026-11-29 (D65):** o que esta spec descreve está implementado, mas o script agendado sai sem enviar (`ALERTS_ENABLED = false`) e o cron não é instalado.
+> **Desligado em 2026-11-29 (D65):** o que esta spec descreve está implementado, mas só funciona com `EMAIL_ALERTS_ENABLED=true` (padrão `false`): sem ela o script sai sem enviar e a opção some do perfil.
 
 ## 1. Objetivo
 

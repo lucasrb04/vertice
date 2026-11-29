@@ -65,11 +65,14 @@ export function OnboardingWizard({
   courses,
   areaTags,
   next,
+  alertsEnabled,
 }: {
   initial: ProfileView;
   courses: { id: string; name: string }[];
   areaTags: ProfileTag[];
   next: string;
+  /** Mostra a opção dos alertas por e-mail só quando eles estão ligados (EMAIL_ALERTS_ENABLED, D65). */
+  alertsEnabled: boolean;
 }) {
   const router = useRouter();
   const draft = useProfileDraft(initial, Object.fromEntries(areaTags.map((t) => [t.id, t.name])));
@@ -160,7 +163,7 @@ export function OnboardingWizard({
         <section hidden={step !== 3} className="space-y-5 rounded-2xl bg-surface p-5 shadow-card sm:p-7">
           {heading(3, STEPS[2].title)}
           <SkillFields draft={draft} />
-          <AlertsField draft={draft} />
+          {alertsEnabled && <AlertsField draft={draft} />}
         </section>
         <FormMessage message={message} />
         <div className="flex flex-wrap items-center gap-3">

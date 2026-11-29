@@ -16,6 +16,12 @@ describe("parseEnv", () => {
     const env = parseEnv(base);
     expect(env.DEFAULT_INSTITUTION_SLUG).toBe("unifei-itajuba");
     expect(env.ENABLE_TEST_AUTH).toBe(false);
+    expect(env.EMAIL_ALERTS_ENABLED).toBe(false);
+  });
+  it("liga os alertas por e-mail só com EMAIL_ALERTS_ENABLED='true' (D65)", () => {
+    expect(parseEnv({ ...base, EMAIL_ALERTS_ENABLED: "true" }).EMAIL_ALERTS_ENABLED).toBe(true);
+    expect(parseEnv({ ...base, EMAIL_ALERTS_ENABLED: "false" }).EMAIL_ALERTS_ENABLED).toBe(false);
+    expect(() => parseEnv({ ...base, EMAIL_ALERTS_ENABLED: "sim" })).toThrow(/EMAIL_ALERTS_ENABLED/);
   });
   it("converte ENABLE_TEST_AUTH='true' em boolean fora de produção", () => {
     expect(parseEnv({ ...base, ENABLE_TEST_AUTH: "true" }).ENABLE_TEST_AUTH).toBe(true);

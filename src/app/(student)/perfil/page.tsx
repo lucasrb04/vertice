@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/layout/shell";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { getEnv } from "@/env";
 import { requireAuthPage } from "@/lib/auth/guards";
 import { getProfile } from "@/lib/profile/service";
 import { listCourses } from "@/lib/projects/queries";
@@ -24,7 +25,12 @@ export default async function PerfilPage() {
       <h1 className="text-[1.75rem] leading-tight font-extrabold text-ink">Meu perfil</h1>
       <p className="mt-2 text-ink-2">Só você vê o seu perfil. Ele já vem preenchido nas suas candidaturas.</p>
       <div className="mt-6">
-        <ProfileForm initial={profile} courses={courses} areaTags={areaTags} />
+        <ProfileForm
+          initial={profile}
+          courses={courses}
+          areaTags={areaTags}
+          alertsEnabled={getEnv().EMAIL_ALERTS_ENABLED}
+        />
       </div>
     </Shell>
   );
