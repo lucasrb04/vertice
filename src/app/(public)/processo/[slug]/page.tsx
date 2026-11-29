@@ -12,6 +12,7 @@ import { MatchBadge, MatchReasons } from "@/components/vitrine/match-badge";
 import { ProjectTile } from "@/components/vitrine/project-tile";
 import { Requirements } from "@/components/vitrine/requirements";
 import { SafeMarkdown } from "@/components/vitrine/safe-markdown";
+import { SaveButton } from "@/components/vitrine/save-button";
 import { Schedule } from "@/components/vitrine/schedule";
 import { getMyApplicationId } from "@/lib/applications/queries";
 import { getSessionUser } from "@/lib/auth/session";
@@ -24,6 +25,7 @@ import { deadlineLabel } from "@/lib/projects/labels";
 import { CATEGORY_LABELS, cardScholarshipLabel, deadlineChip, plainTextExcerpt } from "@/lib/public/labels";
 import { getPublicOpportunity } from "@/lib/public/queries";
 import { getVisitorHashSecret, recordView, visitorHash } from "@/lib/public/telemetry";
+import { savedIdsAmong } from "@/lib/saved/service";
 import { getRequestIp } from "@/lib/security/audit";
 import { getDefaultInstitution } from "@/lib/tenant";
 import { formatDay } from "@/lib/time";
@@ -43,6 +45,8 @@ type Viewer = {
   match: MatchResult | null;
   /** Logado sem perfil utilizável diante de processo aberto. */
   showInvite: boolean;
+  /** O visitante salvou este processo (D66). */
+  saved: boolean;
 };
 const ANONYMOUS: Viewer = {
   signedIn: false,
@@ -50,6 +54,7 @@ const ANONYMOUS: Viewer = {
   canReport: false,
   match: null,
   showInvite: false,
+  saved: false,
 };
 
 /** Candidatura, denúncia e compatibilidade do visitante logado; sem sessão ou com sessão inválida, nada. */
@@ -60,13 +65,21 @@ async function findViewer(
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) return ANONYMOUS;
-    const [myApplicationId, reportable, { match, showInvite }] = await Promise.all([
+    const [myApplicationId, reportable, { match, showInvite }, savedIds] = await Promise.all([
       opportunity.internalSelectionEnabled ? getMyApplicationId(sessionUser.id, opportunity.id) : null,
       canReport(sessionUser.id, { targetType: "OPPORTUNITY", targetId: opportunity.id }),
       // Não lança: um erro na compatibilidade não pode apagar a candidatura nem a denúncia.
       findViewerMatch(sessionUser, opportunity.id, isOpen),
+      savedIdsAmong(sessionUser.id, [opportunity.id]),
     ]);
-    return { signedIn: true, myApplicationId, canReport: reportable, match, showInvite };
+    return {
+      signedIn: true,
+      myApplicationId,
+      canReport: reportable,
+      match,
+      showInvite,
+      saved: savedIds.has(opportunity.id),
+    };
   } catch {
     // Sem o objeto do erro: o do Drizzle traz a consulta e os parâmetros.
     console.error("[processo] falha ao consultar a sessão");
@@ -118,7 +131,22 @@ export default async function ProcessoPage({ params }: Props) {
   }
 
   // Página pública: a sessão é só consultada, nunca exigida; os dados públicos acima não dependem dela.
-  const { signedIn, myApplicationId, canReport: reportable, match, showInvite } = await findViewer(opportunity, isOpen);
+  const {
+    signedIn,
+    myApplicationId,
+    canReport: reportable,
+    match,
+    showInvite,
+    saved,
+  } = await findViewer(opportunity, isOpen);
+  // Visitante entra e volta para esta página (D49); logado alterna na hora. Encerrado só aparece se já estava salvo.
+  const saveControl = signedIn ? (
+    <SaveButton opportunityId={opportunity.id} title={opportunity.title} initialSaved={saved} />
+  ) : (
+    <Button asChild size="lg" variant="outline" className="w-full">
+      <Link href={`/entrar?next=${encodeURIComponent(`/processo/${slug}`)}`}>Salvar processo</Link>
+    </Button>
+  );
 
   const editalHref = opportunity.externalUrl && isHttps(opportunity.externalUrl) ? `/processo/${slug}/edital` : null;
   const opensLater = isOpen && opensInFuture(opportunity.applicationsOpenOn);
@@ -240,6 +268,7 @@ export default async function ProcessoPage({ params }: Props) {
                   </a>
                 </Button>
               )}
+              {saveControl}
             </div>
           ) : (
             <div className="space-y-2.5 rounded-2xl bg-surface-2 p-5 text-ink-2 shadow-card">
@@ -265,6 +294,7 @@ export default async function ProcessoPage({ params }: Props) {
                   Acessar edital
                 </a>
               )}
+              {saved && saveControl}
             </div>
           )}
 

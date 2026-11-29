@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Shell } from "@/components/layout/shell";
 import { Button } from "@/components/ui/button";
 import { ProjectTile } from "@/components/vitrine/project-tile";
+import { RemoveSavedButton } from "@/components/vitrine/save-button";
 import { APPLICATION_STATUS_LABELS, IN_PROGRESS_STATUSES } from "@/lib/applications/labels";
 import { listMyApplications } from "@/lib/applications/queries";
 import { requireAuthPage } from "@/lib/auth/guards";
@@ -9,8 +10,34 @@ import { getProfile } from "@/lib/profile/service";
 import { PROJECT_STATUS_LABELS, ROLE_LABELS } from "@/lib/projects/labels";
 import { listMyProjects } from "@/lib/projects/queries";
 import { projectStatsParts } from "@/lib/projects/stats";
+import { deadlineChip, deadlineDate } from "@/lib/public/labels";
+import { listSavedOpportunities, type SavedItem } from "@/lib/saved/service";
+import { formatDay } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 const RECENT_APPLICATIONS = 3;
+
+/** Prazo do salvo: "urgente" com o destaque da D51; encerrado com a data, quando há. */
+function SavedWhen({ item }: { item: SavedItem }) {
+  if (!item.isOpen) {
+    return (
+      <span className="text-sm text-ink-2">
+        {item.closedOn ? `Encerrado em ${formatDay(item.closedOn)}` : "Encerrado"}
+      </span>
+    );
+  }
+  const chip = deadlineChip(item.deadlineAt);
+  return (
+    <span
+      className={cn(
+        "text-sm",
+        chip.urgent ? "rounded-[9px] bg-urgent-soft px-2 py-0.5 font-semibold text-urgent-ink" : "text-ink-2",
+      )}
+    >
+      {chip.text} · {deadlineDate(item.deadlineAt)}
+    </span>
+  );
+}
 
 /**
  * Painel com duas metades de mesmo peso: a mesma pessoa pode ser candidata e recrutadora. Candidaturas vêm
@@ -18,10 +45,11 @@ const RECENT_APPLICATIONS = 3;
  */
 export default async function PainelPage() {
   const user = await requireAuthPage();
-  const [applications, projects, profile] = await Promise.all([
+  const [applications, projects, profile, saved] = await Promise.all([
     listMyApplications(user),
     listMyProjects(user),
     getProfile(user),
+    listSavedOpportunities(user),
   ]);
   const inProgress = applications.filter((a) => IN_PROGRESS_STATUSES.includes(a.status)).length;
 
@@ -162,6 +190,39 @@ export default async function PainelPage() {
           )}
         </section>
       </div>
+
+      <section aria-labelledby="processos-salvos" className={cn(panel, "mt-5")}>
+        <div className={panelHead}>
+          <h2 id="processos-salvos" className={panelTitle}>
+            Processos salvos
+          </h2>
+        </div>
+        {saved.length === 0 ? (
+          <div className="space-y-1 px-5 py-5 text-ink-2 sm:px-6">
+            <p>Você ainda não salvou nenhum processo.</p>
+            <p>Use o botão "Salvar processo" na página do processo para guardar e ver depois aqui.</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line">
+            {saved.map((item) => (
+              <li key={item.id} className="flex items-center gap-3.5 px-5 py-3.5 sm:px-6">
+                <ProjectTile category={item.category} name={item.projectName} acronym={item.projectAcronym} size="sm" />
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <Link
+                    href={`/processo/${item.slug}`}
+                    className="block font-semibold [overflow-wrap:anywhere] text-ink underline-offset-4 hover:underline"
+                  >
+                    {item.title}
+                  </Link>
+                  <span className="block text-sm [overflow-wrap:anywhere] text-ink-2">{item.projectName}</span>
+                  <SavedWhen item={item} />
+                </span>
+                <RemoveSavedButton opportunityId={item.id} title={item.title} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </Shell>
   );
 }

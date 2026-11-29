@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { Highlighted } from "./highlighted";
 import { MatchBadge, MatchReasons } from "./match-badge";
 import { ProjectTile } from "./project-tile";
+import { SaveButton } from "./save-button";
 
 const fact = "inline-flex max-w-full items-center gap-1.5 rounded-[9px] bg-fact px-2.5 py-1 text-[0.94rem] font-medium";
 const factIcon = "size-4 shrink-0 text-ink-2";
@@ -79,12 +80,15 @@ export function OpportunityCard({
   card,
   q,
   selectedTags = [],
+  save,
 }: {
   card: PublicCard;
   /** Busca atual: os termos aparecem realçados. */
   q?: string;
   /** Nomes das habilidades marcadas no filtro: aparecem destacadas. */
   selectedTags?: string[];
+  /** Só para quem está logado (D66): mostra o botão de salvar em processo aberto. */
+  save?: { saved: boolean };
 }) {
   const paid = card.scholarshipType !== "VOLUNTARY";
   const selected = new Set(selectedTags.map((t) => t.toLocaleLowerCase("pt-BR")));
@@ -189,13 +193,18 @@ export function OpportunityCard({
             {applicationRouteLabel(card)}
           </span>
           <span className="text-[0.93rem] text-ink-3">{publishedLabel(card.publishedAt)}</span>
-          <span
-            aria-hidden="true"
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[11px] border border-line bg-surface px-4 text-[0.95rem] font-bold text-ink transition-colors group-hover:border-line-strong sm:ml-auto sm:w-auto"
-          >
-            Ver processo
-            <ArrowRight className="size-[18px]" />
-          </span>
+          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+            {save && card.isOpen && (
+              <SaveButton opportunityId={card.id} title={card.title} initialSaved={save.saved} compact />
+            )}
+            <span
+              aria-hidden="true"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-[11px] border border-line bg-surface px-4 text-[0.95rem] font-bold text-ink transition-colors group-hover:border-line-strong sm:flex-none"
+            >
+              Ver processo
+              <ArrowRight className="size-[18px]" />
+            </span>
+          </div>
         </div>
       </div>
     </article>

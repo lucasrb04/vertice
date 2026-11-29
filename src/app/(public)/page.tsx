@@ -17,6 +17,7 @@ import { getViewerMatchStudent } from "@/lib/matching/load";
 import { PUBLISH_TIP_COOKIE } from "@/lib/public/publish-tip";
 import { listFilterOptions, searchOpportunities } from "@/lib/public/queries";
 import { defaultSort, parseVitrineParams, type VitrineSort, vitrineHref } from "@/lib/public/search-params";
+import { viewerSavedIds } from "@/lib/saved/viewer";
 import { recordZeroResult, shouldLogZeroResult } from "@/lib/search/zero-results";
 import { getDefaultInstitution } from "@/lib/tenant";
 
@@ -60,6 +61,7 @@ export default async function Home({
     cookies(),
   ]);
   const { items, total, page, pageCount, correction, situationCounts, categoryCounts } = result;
+  const savedIds = await viewerSavedIds(items.map((card) => card.id));
 
   // Agregado por termo e dia, sem usuário nem IP; a página não espera a gravação.
   if (shouldLogZeroResult(params, total)) {
@@ -147,7 +149,12 @@ export default async function Home({
                   <ul className="grid gap-3.5">
                     {items.map((card) => (
                       <li key={card.slug} className="min-w-0">
-                        <OpportunityCard card={card} q={params.q} selectedTags={selectedTags} />
+                        <OpportunityCard
+                          card={card}
+                          q={params.q}
+                          selectedTags={selectedTags}
+                          save={savedIds ? { saved: savedIds.has(card.id) } : undefined}
+                        />
                       </li>
                     ))}
                   </ul>

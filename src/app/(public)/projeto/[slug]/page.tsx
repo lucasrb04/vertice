@@ -11,6 +11,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { canReport } from "@/lib/moderation/reports";
 import { CATEGORY_LABELS } from "@/lib/public/labels";
 import { getPublicProject, type PublicCard } from "@/lib/public/queries";
+import { viewerSavedIds } from "@/lib/saved/viewer";
 import { getDefaultInstitution } from "@/lib/tenant";
 import { isHttps } from "@/lib/validation/common";
 
@@ -43,12 +44,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${result.project.name} · Vértice`, description: result.project.shortDescription };
 }
 
-function CardGrid({ cards }: { cards: PublicCard[] }) {
+function CardGrid({ cards, savedIds }: { cards: PublicCard[]; savedIds: Set<string> | null }) {
   return (
     <ul className="mt-4 grid gap-3.5">
       {cards.map((card) => (
         <li key={card.slug} className="min-w-0">
-          <OpportunityCard card={card} />
+          <OpportunityCard card={card} save={savedIds ? { saved: savedIds.has(card.id) } : undefined} />
         </li>
       ))}
     </ul>
@@ -62,7 +63,7 @@ export default async function ProjetoPage({ params }: Props) {
   if (!result) notFound();
   const { project, projectId, open, closed } = result;
   // Página pública: a sessão é só consultada, nunca exigida.
-  const reportable = await viewerCanReport(projectId);
+  const [reportable, savedIds] = await Promise.all([viewerCanReport(projectId), viewerSavedIds(open.map((c) => c.id))]);
 
   const details: [string, string][] = [];
   if (project.institute) details.push(["Instituto", project.institute]);
@@ -150,7 +151,7 @@ export default async function ProjetoPage({ params }: Props) {
         {open.length === 0 ? (
           <p className="mt-3 rounded-2xl bg-surface p-5 text-ink-2 shadow-card">Nenhum processo aberto no momento.</p>
         ) : (
-          <CardGrid cards={open} />
+          <CardGrid cards={open} savedIds={savedIds} />
         )}
       </section>
 
@@ -160,7 +161,7 @@ export default async function ProjetoPage({ params }: Props) {
             Processos anteriores{" "}
             <span className="text-base font-semibold text-ink-3 tabular-nums">{closed.length}</span>
           </h2>
-          <CardGrid cards={closed} />
+          <CardGrid cards={closed} savedIds={null} />
         </section>
       )}
     </Shell>
