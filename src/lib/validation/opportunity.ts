@@ -28,7 +28,7 @@ export function makeOpportunitySchema(opts: { today: string }) {
       description: restrictedMarkdown(5000).min(1, "Descreva as atividades."),
       roleArea: optionalText(80),
       vacanciesCount: z.number().int().min(1).max(99).default(1),
-      deadline: dayString,
+      deadline: z.string().min(1, { error: "Informe o prazo final de inscrição.", abort: true }).pipe(dayString),
       externalUrl: optionalHttpsUrl(500),
       internalSelectionEnabled: z.boolean().default(false),
       customQuestion: optionalText(280),
@@ -63,7 +63,9 @@ export function makeOpportunitySchema(opts: { today: string }) {
 
       if (!o.externalUrl && !o.internalSelectionEnabled) issue("externalUrl", NO_CHANNEL);
 
-      if (o.deadline < opts.today) issue("deadline", "O prazo não pode ser anterior a hoje.");
+      // Prazo inválido já tem a sua mensagem; comparar "" com hoje somaria "anterior a hoje".
+      if (dayString.safeParse(o.deadline).success && o.deadline < opts.today)
+        issue("deadline", "O prazo não pode ser anterior a hoje.");
       if (o.applicationsOpenOn && o.applicationsOpenOn > o.deadline)
         issue("applicationsOpenOn", "A abertura das inscrições deve ser até o prazo final.");
       if (o.interviewEndsOn && !o.interviewStartsOn) issue("interviewStartsOn", "Informe o início da entrevista.");

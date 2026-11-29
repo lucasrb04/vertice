@@ -139,6 +139,22 @@ test("link http é recusado com mensagem", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Projeto Http" })).toBeVisible();
 });
 
+test("prazo vazio: uma mensagem só, junto ao campo, pedindo o prazo", async ({ page }) => {
+  await loginAs(page, "prazo.vazio@unifei.edu.br", "Prazo Vazio");
+  await page.goto("/publicar");
+  await fillProjectStep(page, "Projeto do prazo vazio");
+  await fillOpportunityRequired(page, "Processo sem prazo", "https://unifei.edu.br/edital.pdf");
+  await page.getByLabel("Prazo final de inscrição").fill("");
+  await page.getByRole("button", { name: "Publicar" }).click();
+
+  const field = page.getByLabel("Prazo final de inscrição");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveAccessibleDescription(/Informe o prazo final de inscrição\./);
+  await expect(page.getByText("Informe o prazo final de inscrição.")).toHaveCount(1);
+  await expect(page.getByText(/Data inválida|anterior a hoje/)).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
 test("publica processo só com seleção pela plataforma e pergunta", async ({ page }) => {
   await loginAs(page, "plataforma@unifei.edu.br", "Plataforma");
   await page.goto("/publicar");

@@ -76,7 +76,8 @@ export function restrictedMarkdown(max: number) {
 
 export const dayString = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.")
+  // `abort`: fora do formato, a checagem do calendário repetiria o mesmo erro.
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Data inválida.", abort: true })
   .refine((v) => {
     const d = new Date(`${v}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
