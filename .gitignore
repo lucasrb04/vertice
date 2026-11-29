@@ -47,3 +47,6 @@ yarn-error.log*
 next-env.d.ts
 test-results/
 playwright-report/
+
+# capturas da 4.6 (pnpm capturas)
+/capturas/

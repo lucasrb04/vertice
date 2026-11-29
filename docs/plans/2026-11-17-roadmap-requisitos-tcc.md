@@ -30,7 +30,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | `2026-11-18-motor-compatibilidade-design.md` | `2026-11-18-motor-compatibilidade.md` | feito (2026-11-18) |
 | R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | `2026-11-18-alertas-email-design.md` | `2026-11-18-alertas-email.md` | feito (2026-11-18), desligado (D65) |
 | R7 | V7 Salvar e lembretes de prazo | RF14 | M/G | R6 | `2026-11-29-salvar-processos-design.md` | `2026-11-29-salvar-processos.md` | feito (2026-11-29), só salvar (D66) |
-| R8 | V8 Seed de demonstração e capturas | 4.6 | M | R7 | | | pendente |
+| R8 | V8 Seed de demonstração e capturas | 4.6 | M | R7 | `2026-11-29-seed-demo-capturas-design.md` | `2026-11-29-seed-demo-capturas.md` | feito (2026-11-29) |
 
 P = uma sessão; M = uma a duas; G = duas ou mais. Se o prazo apertar, a ordem de corte é de baixo
 para cima entre R7, R6 e R5: R1–R3 fecham o RNF02 inteiro, e R4 sozinho já deixa o RF12 "parcialmente
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D67**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D68**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
@@ -354,6 +354,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-18 | R5 | 53 / 465 | 40 / 403 | 18 / 157 | +18 de unidade (`matching-engine.test.ts` com 17: cada termo da fórmula com valores à mão, faixas, motivos, arredondamento; `match-badge.test.tsx` com 1), +15 de integração (`matching.test.ts`: carregador, snapshot, vitrine com selo, ordenação, paginação, busca, página do processo) e +5 de ponta a ponta (`compatibilidade.spec.ts`). |
 | 2026-11-18 | R6 | 55 / 480 | 42 / 427 | 19 / 161 | +15 de unidade (`unsubscribe-token.test.ts` com 12, cabeçalhos em `email.test.ts`, `alerts-imports.test.ts` prova que o serviço não puxa `next/headers` nem o Better-Auth, imagem `migrate` com `src/jobs`), +24 de integração (`alerts-service.test.ts` com 15: score 80 × 79, opt-in, exclusões, moderação e janela, conteúdo e cabeçalhos, repetição, concorrência, falha do provedor e os três limites; `unsubscribe-route.test.ts` com 5; `disableEmailAlerts`, índice único e carregador em lote) e +4 de ponta a ponta (`descadastro.spec.ts`). |
 | 2026-11-29 | R7 | 56 / 483 | 43 / 435 | 20 / 166 | Antes, a R6 desligada por variável de ambiente (D65): +3 de unidade (`alerts-job.test.ts` com 2, `EMAIL_ALERTS_ENABLED` em `env.test.ts`). R7: +8 de integração (`saved-service.test.ts` com 7: idempotência e concorrência, remover, só o próprio usuário, encerrado/oculto/suspenso/outra instituição, validação, teto de 50 e a ordem do painel; salvar e remover nas actions) e +5 de ponta a ponta (`salvar.spec.ts`: página do processo e painel, card, processo encerrado depois de salvo, recusa visível no card, visitante). |
+| 2026-11-29 | R8 | 56 / 485 | 43 / 440 | 20 / 167 | +5 de integração (`seed-demo.test.ts`: os quatro conjuntos de dados, a compatibilidade ≥ 80 da estudante com a IC e o seed reaplicado sem duplicar e voltando as etapas), +2 de unidade e +1 de ponta a ponta para o prazo vazio, que mostrava três mensagens erradas (achado nas capturas). As seis capturas saem de `pnpm capturas` (6 de 6). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -413,3 +414,41 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   ao remover no painel e a sessão em cache por requisição (a vitrine passou a consultá-la duas vezes). Também apontou
   que o `revalidatePath` das actions re-renderizaria a página atual e faria sumir o botão do processo encerrado; o
   teste não reproduziu isso, mas a action deixou de revalidar e só a lista do painel chama `router.refresh()`.
+- R8 (2026-11-29): o seed de demonstração cobre os três cenários (D67) e as seis capturas saem de `pnpm capturas`, no
+  banco de teste; foram copiadas para `figuras/` do repositório do TCC, com a data em `figuras/capturas.txt`. A captura
+  do cenário 3 revelou um erro real: com o prazo vazio, o formulário mostrava "Data inválida. Data inválida. O prazo não
+  pode ser anterior a hoje.", e o cenário diz que o coordenador "recebe junto ao campo uma mensagem de erro em texto".
+  Agora a mensagem é só "Informe o prazo final de inscrição.", com teste de unidade e de ponta a ponta (nenhum teste
+  cobria o prazo vazio). A revisão de código apontou que a primeira correção (com `abort` do Zod) escondia os erros dos
+  outros campos quando o prazo estava vazio (o do canal de inscrição, por exemplo): refeita sem `abort`, com teste que
+  confere as duas mensagens. Também pediu horários escalonados no histórico dos candidatos demo (empatavam e saíam em
+  ordem aleatória), a limpeza do que um ensaio deixa nas contas demo e que `capturas.txt` só seja datado quando as seis
+  imagens saem. **Divergências com o texto do TCC** (o autor decide): a @tbl-verificacao marca RF13 e RF14
+  como atendidos, mas os alertas estão desligados (D65) e não há lembrete de prazo (D66), e o cenário 2 fala em "salva
+  um processo com lembrete"; o texto aguarda as figuras `inicial` e `candidatos`, e as capturas usam os nomes deste
+  roadmap (`cenario1-lista`, `cenario3-candidatos` etc.).
+
+### Conferência para a 4.6 (R8, 2026-11-29)
+
+Requisitos da @tbl-rf conferidos nas telas do seed de demonstração e pelos testes que os provam.
+
+| Código | Situação no código | Tela | Testes que provam |
+| --- | --- | --- | --- |
+| RF01 | Atendido | Página inicial sem conta (`cenario1-lista`) | `home.spec.ts`, `processos.spec.ts`, `paginas-publicas.spec.ts` |
+| RF02 | Atendido | Filtro "Categoria" e "Bolsa"; categoria e bolsa no card | `processos.spec.ts` (filtro de categoria), `home.spec.ts` |
+| RF03 | Atendido | Busca sem acento e com erro de digitação | `processos.spec.ts` ("busca sem acento"), `busca-inteligente.spec.ts` ("pyhton acha python") |
+| RF04 | Atendido | Filtros combinados e ordenação (`cenario1-lista`) | `processos.spec.ts` (filtros, ordenação por prazo), `home.spec.ts` |
+| RF05 | Atendido | Página do processo (`cenario1-processo`) | `paginas-publicas.spec.ts` (dados, cronograma, requisitos) |
+| RF06 | Atendido | Projeto, orientação e contato na página do processo e do projeto | `paginas-publicas.spec.ts` |
+| RF07 | Atendido | "Publicar processo" e painel do projeto (`cenario3-publicar`) | `publicar.spec.ts`, `painel-projeto.spec.ts` (encerrar, duplicar, membros) |
+| RF08 | Atendido | Abas "Encerram em 7 dias" e "Abrem em breve"; "Incluir encerrados" | `home.spec.ts` (abas), `processos.spec.ts` (encerrados), `paginas-publicas.spec.ts` (abertura futura) |
+| RF09 | Atendido | "Denunciar" e fila do `/admin` | `denuncia.spec.ts`, `admin-moderacao.spec.ts` |
+| RF10 | Atendido | "Acessar edital" sem conta (`cenario1-processo`) | `paginas-publicas.spec.ts` (clique no edital) |
+| RF11 | Atendido | "Candidatar-se", "Minhas candidaturas" (`cenario2-candidatura`), "Candidatos" (`cenario3-candidatos`) | `candidatura.spec.ts`, `kanban.spec.ts`, `entrada.spec.ts` |
+| RF12 | Atendido | Perfil; selo e motivos; "Maior compatibilidade" (`cenario2-lista`) | `onboarding.spec.ts`, `compatibilidade.spec.ts`, `matching-engine.test.ts` |
+| RF13 | Implementado e **desligado** (D65) | Opção some do perfil sem `EMAIL_ALERTS_ENABLED=true` | `alerts-service.test.ts`, `descadastro.spec.ts`, `alerts-job.test.ts` |
+| RF14 | Parcialmente atendido (sem lembrete, D66) | "Salvar processo" e salvos no painel | `salvar.spec.ts`, `saved-service.test.ts` |
+| RNF01 | Atendido | `cenario1-lista` na largura de celular | `home.spec.ts`, `kanban.spec.ts` (celular), `zoom-200.spec.ts` (640 px) |
+| RNF02 | Atendido | Atalhos, alto contraste, zoom 200%, erro em texto, confirmação | `acessibilidade-atalhos.spec.ts`, `alto-contraste.spec.ts`, `zoom-200.spec.ts`, `publicar.spec.ts` (prazo vazio, link http), `acessibilidade-axe.spec.ts` |
+| RNF03 | Atendido | Consulta sem conta; formulário em blocos; mensagens claras (`cenario3-publicar`) | `publicar.spec.ts`, `paginas-publicas.spec.ts` |
+| RNF04 | Atendido | Papéis no painel do projeto; candidaturas só para a equipe e o estudante | `painel-projeto.spec.ts` (REVIEWER, projeto alheio 404), `kanban.spec.ts` (não membro 404), testes de integração dos guards |

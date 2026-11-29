@@ -22,6 +22,24 @@ describe("makeOpportunitySchema", () => {
     expect(s.safeParse(v({ deadline: "2026-10-27" })).success).toBe(true);
     expect(s.safeParse(v({ deadline: "2026-10-26" })).success).toBe(false);
   });
+  it("prazo vazio: uma mensagem só, pedindo o prazo", () => {
+    const deadline = (input: unknown) => {
+      const r = s.safeParse(input);
+      return r.success ? [] : r.error.issues.filter((i) => i.path[0] === "deadline").map((i) => i.message);
+    };
+    expect(deadline(v({ deadline: "" }))).toEqual(["Informe o prazo final de inscrição."]);
+    expect(deadline(v({ deadline: "2026-02-30" }))).toEqual(["Data inválida."]);
+    expect(deadline(v({ deadline: "10/11/2026" }))).toEqual(["Data inválida."]);
+  });
+  it("prazo vazio não esconde os erros dos outros campos nem inventa erros de cronograma", () => {
+    expect(issueMessages(s, v({ deadline: "", externalUrl: "" }))).toEqual([
+      "Informe o prazo final de inscrição.",
+      NO_CHANNEL,
+    ]);
+    expect(issueMessages(s, v({ deadline: "", applicationsOpenOn: "2026-11-01", resultOn: "2026-11-02" }))).toEqual([
+      "Informe o prazo final de inscrição.",
+    ]);
+  });
   it("exige ao menos um canal", () => {
     expect(issueMessages(s, v({ externalUrl: "" }))).toContain(NO_CHANNEL);
   });

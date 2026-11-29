@@ -262,6 +262,16 @@ export async function opportunityCounters(id: string) {
   return row!;
 }
 
+/** Ids do processo e do projeto a partir do slug do processo (ex.: os do seed de demonstração). */
+export async function idsBySlug(slug: string): Promise<{ opportunityId: string; projectId: string }> {
+  const [row] = await getDb()
+    .select({ opportunityId: opportunities.id, projectId: opportunities.projectId })
+    .from(opportunities)
+    .where(eq(opportunities.slug, slug));
+  if (!row) throw new Error(`Processo ${slug} não existe: rodou o seed de demonstração?`);
+  return row;
+}
+
 export async function closeTestDb(): Promise<void> {
   const closing = pool;
   pool = null;

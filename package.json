@@ -21,6 +21,7 @@
     "db:seed:demo": "tsx --env-file-if-exists=.env src/db/seed-demo.ts",
     "db:search:rebuild": "tsx --env-file-if-exists=.env src/db/search-rebuild.ts",
     "test:e2e": "playwright test",
+    "capturas": "playwright test --config playwright.capturas.config.ts",
     "test:coverage": "vitest run --coverage",
     "db:migrate:deploy": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "jobs:alerts": "tsx --env-file-if-exists=.env src/jobs/send-alerts.ts"

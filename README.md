@@ -67,6 +67,15 @@ pnpm db:seed:demo
 
 Roda depois de `pnpm db:seed`, é idempotente, recusa `NODE_ENV=production` e bancos que não sejam locais (`localhost`, `127.0.0.1`, `[::1]`) e cria projetos e processos com prefixo
 "Demo" (slugs `demo-*`, dono `demo@unifei.edu.br`), com datas relativas a hoje: abertos, encerrado, verificado, arquivado e um com abertura futura (`demo-abertura-futura`, com o selo "Abre em dd/mm").
+Também cria a estudante `demo.estudante@unifei.edu.br` (Física, com perfil, uma candidatura e um processo salvo) e
+quatro candidatos fictícios num processo com seleção pela plataforma (D67). Essas contas só entram pelo login de teste
+(`ENABLE_TEST_AUTH=true`).
+
+Capturas das telas dos cenários do TCC (D67), no banco de teste, com o seed de demonstração:
+
+```bash
+CAPTURAS_DIR=../tcc-texto/figuras pnpm capturas   # padrão: capturas/
+```
 
 ## Comandos
 
@@ -78,6 +87,7 @@ Roda depois de `pnpm db:seed`, é idempotente, recusa `NODE_ENV=production` e ba
 | Testes unitários e de integração (Vitest) | `pnpm test` |
 | Testes E2E (Playwright, porta 3100) | `pnpm test:e2e` |
 | Dados fictícios de demonstração | `pnpm db:seed:demo` |
+| Capturas dos cenários do TCC (porta 3100) | `pnpm capturas` |
 | Reconstruir índice e vocabulário de busca | `pnpm db:search:rebuild` |
 | Gerar migrations após mudar o schema | `pnpm db:generate` |
 | Build de produção | `pnpm build` |

@@ -73,7 +73,8 @@ vertice-unifei/
 │   │   ├── index.ts              # Instância de conexão do Drizzle (Pool pg)
 │   │   ├── schema/               # Definição modular das tabelas (institutions, users, projects, etc.)
 │   │   ├── seed.ts               # Seed inicial (UNIFEI Itajubá, Cursos, Institutos, Tags Base)
-│   │   └── seed-demo.ts          # Dados fictícios "Demo" (pnpm db:seed:demo; recusa produção e banco que não seja local: `localhost`, `127.0.0.1` ou `[::1]`, sem `host`/`hostaddr` na query)
+│   │   ├── seed-demo.ts          # Dados fictícios "Demo" (pnpm db:seed:demo; recusa produção e banco que não seja local: `localhost`, `127.0.0.1` ou `[::1]`, sem `host`/`hostaddr` na query), com estudante e candidatos demo (D67)
+│   │   └── demo-accounts.ts      # E-mails das contas demo, sem dependências (importado por e2e/capturas.ts)
 │   ├── lib/
 │   │   ├── auth/                 # Configuração do Better-Auth + Guards (requireAuth, requireAdmin)
 │   │   ├── applications/         # Candidatura, quadro de candidatos, Minhas Candidaturas e rótulos das etapas
