@@ -194,6 +194,10 @@ toda requisição e todos os visitantes passam a dividir um único limite de bus
 
 ## 10. Alertas por e-mail (cron)
 
+**Os alertas estão desligados (D65): não instale este cron.** Enquanto `ALERTS_ENABLED` for `false` em
+`src/lib/alerts/service.ts`, o script só grava `[alertas] desligados (D65); nada a enviar` e sai. Para religar, troque a
+constante para `true`, faça o deploy e siga o resto desta seção.
+
 O script dos alertas (D62) roda de hora em hora na imagem `migrate` da versão no ar. Instale uma vez no crontab do
 `deploy` (`sudo -u deploy crontab -e`), ao lado da linha do backup:
 

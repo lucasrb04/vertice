@@ -12,3 +12,8 @@ vi.mock("better-auth", () => {
 it("o serviço dos alertas não importa a sessão do Next nem o Better-Auth", async () => {
   await expect(import("@/lib/alerts/service")).resolves.toHaveProperty("sendOpportunityAlerts");
 });
+
+it("os alertas ficam desligados (D65)", async () => {
+  const { ALERTS_ENABLED } = await import("@/lib/alerts/service");
+  expect(ALERTS_ENABLED).toBe(false);
+});

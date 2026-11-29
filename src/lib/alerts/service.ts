@@ -25,6 +25,9 @@ import { publicOpportunitySql } from "@/lib/public/queries";
  * (`pnpm jobs:alerts`). Sem cursor: olha os processos das últimas 72 h e a tabela de entregas impede repetir.
  */
 
+// Desligados por decisão do autor (D65): o script agendado sai sem enviar. Religar é trocar para `true` e
+// instalar o cron (docs/DEPLOY.md §10).
+export const ALERTS_ENABLED = false;
 export const ALERT_MIN_SCORE = 80; // Faixa alta (D12)
 export const ALERT_WINDOW_HOURS = 72;
 export const ALERT_MAX_PER_EMAIL = 5;

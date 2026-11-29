@@ -308,7 +308,7 @@ export function AlertsField({ draft }: { draft: ProfileDraft }) {
           Quero receber por e-mail processos novos compatíveis com meu perfil.
         </Label>
         <p id="alertas-email-dica" className="mt-0.5 text-sm text-ink-2">
-          Você pode desligar quando quiser, aqui no perfil ou pelo link no próprio e-mail.
+          Você pode desligar quando quiser, aqui no perfil.
         </p>
       </div>
     </div>

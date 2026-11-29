@@ -28,7 +28,7 @@ Atualize esta tabela ao fechar cada rodada (passo 9 do ritual).
 | R3 | V3 axe-core, zoom 200%, confirmação | RNF02 | M | R2 | `2026-11-17-axe-zoom-confirmacao-design.md` | `2026-11-17-axe-zoom-confirmacao.md` | feito (2026-11-17) |
 | R4 | V4 Perfil e onboarding | RF12 (1) | G | R0 | `2026-11-18-perfil-onboarding-design.md` | `2026-11-18-perfil-onboarding.md` | feito (2026-11-18) |
 | R5 | V5 Motor de compatibilidade | RF12 (2) | G | R4 | `2026-11-18-motor-compatibilidade-design.md` | `2026-11-18-motor-compatibilidade.md` | feito (2026-11-18) |
-| R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | `2026-11-18-alertas-email-design.md` | `2026-11-18-alertas-email.md` | feito (2026-11-18) |
+| R6 | V6 Alertas por e-mail + agendador | RF13 | G | R5 | `2026-11-18-alertas-email-design.md` | `2026-11-18-alertas-email.md` | feito (2026-11-18), desligado (D65) |
 | R7 | V7 Salvar e lembretes de prazo | RF14 | M/G | R6 | | | pendente |
 | R8 | V8 Seed de demonstração e capturas | 4.6 | M | R7 | | | pendente |
 
@@ -51,7 +51,7 @@ Siga na ordem. Cada passo tem um resultado que dá para conferir.
 5. **Execução** com `superpowers:subagent-driven-development` (ou `executing-plans`), sempre em TDD
    (`superpowers:test-driven-development`): teste que falha antes do código de produção.
 6. **Docs do produto.** Atualize `docs/PRD.md` (o que mudou no comportamento) e registre as decisões
-   em `docs/DECISIONS.md`. **Próximo número livre: D65**; quem registrar, atualize esta linha.
+   em `docs/DECISIONS.md`. **Próximo número livre: D66**; quem registrar, atualize esta linha.
 7. **Verificação** (`superpowers:verification-before-completion`):
    `pnpm lint && pnpm tsc --noEmit && pnpm test:unit && pnpm test:integration && pnpm test:e2e`.
    Anote os números de arquivos e testes aprovados de cada suíte na seção "Registro para a 4.6".
@@ -400,6 +400,6 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   esgotaria a cota de 100 do Resend, derrubando os e-mails de candidatura; virou teto global de 50 em 24 h, com
   prioridade a quem recebeu menos (D63). O token de descadastro deriva do `BETTER_AUTH_SECRET` e não expira (D64);
   o log de acessos do Caddy passou a apagar o `token` da URL. O script foi rodado dentro da imagem `migrate` construída
-  localmente. **A conferir à mão:** instalar a linha do cron na VM (`docs/DEPLOY.md` §10) e receber um alerta real
-  no Gmail para ver o botão "Cancelar inscrição" do one-click. Ficaram de fora: digest, alerta ao editar processo,
-  preferência de frequência e reativar pelo e-mail.
+  localmente. Ficaram de fora: digest, alerta ao editar processo, preferência de frequência e reativar pelo e-mail.
+  **Desligados em 2026-11-29 (D65):** o autor não quer enviar alertas no MVP; o código e os testes ficam, o script sai
+  sem enviar (`ALERTS_ENABLED = false`) e o cron não é instalado. A opção no perfil continua gravando a preferência.
