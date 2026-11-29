@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
-import { applications, opportunities, projects } from "@/db/schema";
+import { applications, opportunities, projects, savedOpportunities } from "@/db/schema";
 import { runSeed } from "@/db/seed";
 import { resetDb } from "../helpers/db";
 import { addMember, mkOpportunity, mkProject, mkUser } from "../helpers/fixtures";
@@ -28,6 +28,7 @@ vi.mock("@/lib/security/turnstile", async (importOriginal) => ({
 const { createProjectWithOpportunityAction, updateProjectAction } = await import("@/actions/project.actions");
 const { searchTagsAction } = await import("@/actions/tag.actions");
 const { moveApplicationsAction } = await import("@/actions/application.actions");
+const { saveOpportunityAction, unsaveOpportunityAction } = await import("@/actions/saved.actions");
 
 describe("Server Actions", () => {
   beforeEach(async () => {
@@ -168,5 +169,26 @@ describe("Server Actions", () => {
     expect(await searchTagsAction("x".repeat(65))).toEqual([]);
     const found = await searchTagsAction("  pyth ");
     expect(found.map((t) => t.name)).toContain("Python");
+  });
+
+  it("salvar e remover: exigem sessão, validam o id e gravam só para quem está logado", async () => {
+    const opp = await mkOpportunity((await mkProject()).id);
+    expect(await saveOpportunityAction({ opportunityId: opp.id })).toMatchObject({ ok: false, error: "UNAUTHORIZED" });
+    expect(await unsaveOpportunityAction({ opportunityId: opp.id })).toMatchObject({
+      ok: false,
+      error: "UNAUTHORIZED",
+    });
+
+    const user = (await mkUser("a@unifei.edu.br"))!;
+    state.sessionUserId = user.id;
+    expect(await saveOpportunityAction({ opportunityId: "x" })).toMatchObject({ ok: false, error: "VALIDATION" });
+    expect(await saveOpportunityAction({ opportunityId: crypto.randomUUID() })).toMatchObject({
+      ok: false,
+      error: "NOT_FOUND",
+    });
+    expect(await saveOpportunityAction({ opportunityId: opp.id })).toEqual({ ok: true, data: undefined });
+    expect(await db.select().from(savedOpportunities)).toHaveLength(1);
+    expect(await unsaveOpportunityAction({ opportunityId: opp.id })).toEqual({ ok: true, data: undefined });
+    expect(await db.select().from(savedOpportunities)).toHaveLength(0);
   });
 });
