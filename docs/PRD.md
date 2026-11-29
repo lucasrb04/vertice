@@ -79,6 +79,7 @@ Dentro de cada projeto cadastrado, os membros gestores possuem um dos seguintes 
 3. **Sistema de Tags Abertas com Normalização:**
    * Ao cadastrar ou editar uma vaga, o líder do projeto pode selecionar tags existentes em um *Combobox* com busca instantânea **ou criar uma nova tag na hora** simplesmente digitando e pressionando `Enter`.
    * **Regra de Higienização Automática:** Ao criar uma tag, o backend gera um `slug` normalizado (minúsculo, sem acentos, sem caracteres especiais extras, ex: `"React.js"` e `"react js"` $\rightarrow$ verificam colisão por similaridade/slug) para evitar duplicatas triviais e manter a eficácia do algoritmo de recomendação.
+* **Salvar processos (RF14 do TCC; implementado na R7, D66):** o estudante logado salva processos abertos pela página do processo ou pelo card e os vê em "Processos salvos" no `/painel`, de onde pode removê-los (até 50). O visitante que clica em "Salvar processo" passa pelo login e volta à página. Lembretes de prazo por e-mail ficaram fora.
 
 ### RF02 — Onboarding Rápido e Perfil Profundo do Aluno
 1. **Onboarding em 3 Passos (< 60 segundos após primeiro login):**

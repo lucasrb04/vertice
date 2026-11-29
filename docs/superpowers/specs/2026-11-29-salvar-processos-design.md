@@ -37,11 +37,10 @@ c) processo oculto pela moderação não aparece nos salvos; processo encerrado 
 
 ## 4. Testes que provam
 
-- **Integração (`saved-service.test.ts`):** salvar duas vezes deixa uma linha; remover; remover o que não existe;
+- **Integração (`saved-service.test.ts`):** salvar duas vezes, ou duas ao mesmo tempo (o índice único), deixa uma linha; remover; remover o que não existe;
   só o próprio usuário (o salvo de A não aparece para B, e B removendo não apaga o de A); processo encerrado, em
   `UNDER_REVIEW`, de projeto `SUSPENDED` ou de outra instituição → `NotFoundError`; o 51º → `DomainError`; lista do
   painel na ordem acima, sem o oculto pela moderação; `savedIdsAmong` devolve só os salvos entre os ids pedidos.
 - **Integração (`actions.test.ts`):** sem sessão → `UNAUTHORIZED`; id inválido → `VALIDATION`.
-- **Unidade:** `schema.test.ts` com o índice único.
 - **E2E (`salvar.spec.ts`):** logado salva pela página do processo, vê no painel, remove no painel; salva pelo card
   da vitrine; visitante clica em "Salvar processo" e cai no login com `next` da página.
