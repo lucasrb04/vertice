@@ -140,6 +140,8 @@ Na UNIFEI, a inscrição formal costuma passar por um edital oficial, mas o cont
    * **Acesso livre sem login:** Qualquer visitante pode clicar e ser redirecionado imediatamente para o link externo (PDF do edital, SIGAA, Google Forms, etc.).
    * **Telemetria para o Projeto:** O clique passa por um endpoint/action de redirecionamento ou beacon que incrementa o contador de **Cliques no Edital** daquela vaga (deduplicado por visitante/dia via hash HMAC de IP + User-Agent; o IP bruto nunca é armazenado).
    * Se a vaga **não** usa a Seleção pela Plataforma e o aluno estiver logado, ele pode marcar o botão *"Já me inscrevi neste edital"* para salvar a vaga na sua aba *"Minhas Candidaturas"* e receber lembretes de prazo.
+3. **Salvar processos (RF14 do TCC; implementado na R7, D66):**
+   * O estudante logado salva processos abertos pela página do processo ou pelo card e os vê em "Processos salvos" no `/painel`, de onde pode removê-los (até 50). O visitante que clica em "Salvar processo" passa pelo login e volta à página. Lembretes de prazo por e-mail ficaram fora.
 
 ### RF06 — Sistema de E-mails Transacionais e Alertas de Match
 Integrado via **Resend + React Email**, com templates limpos e responsivos:

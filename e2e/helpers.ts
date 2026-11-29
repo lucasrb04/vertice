@@ -150,6 +150,14 @@ export async function updateCustomQuestion(opportunityId: string, customQuestion
   await getDb().update(opportunities).set({ customQuestion }).where(eq(opportunities.id, opportunityId));
 }
 
+/** Encerra o processo agora, como o "Encerrar inscrições" do painel do projeto. */
+export async function closeProcess(opportunityId: string) {
+  await getDb()
+    .update(opportunities)
+    .set({ status: "CLOSED", closedAt: new Date() })
+    .where(eq(opportunities.id, opportunityId));
+}
+
 export async function updateProjectStatus(projectId: string, status: ProjectValues["status"]) {
   await getDb().update(projects).set({ status }).where(eq(projects.id, projectId));
 }

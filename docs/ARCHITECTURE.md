@@ -547,6 +547,25 @@ export const opportunityAlertDeliveries = pgTable(
   ]
 );
 
+// Processos salvos para ver depois no painel (D66). Salvar de novo não duplica.
+export const savedOpportunities = pgTable(
+  "saved_opportunities",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("saved_opportunities_user_opp_idx").on(t.userId, t.opportunityId),
+    index("saved_opportunities_user_created_idx").on(t.userId, t.createdAt),
+  ]
+);
+
 // Denúncias da comunidade. 5 denúncias distintas -> alvo vai para UNDER_REVIEW + e-mail ao admin
 export const reports = pgTable(
   "reports",

@@ -47,7 +47,8 @@ export type DomainErrorCode =
   | "ALREADY_HIDDEN"
   | "NOT_HIDDEN"
   | "NO_PENDING_REPORTS"
-  | "RESULT_ALREADY_OUT";
+  | "RESULT_ALREADY_OUT"
+  | "SAVED_LIMIT";
 
 /** Violação de regra de negócio, com mensagem pt-BR pronta para a UI. */
 export class DomainError extends Error {

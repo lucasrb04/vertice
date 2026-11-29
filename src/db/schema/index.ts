@@ -7,6 +7,7 @@ export * from "./institutions";
 export * from "./moderation";
 export * from "./opportunities";
 export * from "./projects";
+export * from "./saved";
 export * from "./search";
 export * from "./tags";
 export * from "./users";
