@@ -354,7 +354,7 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
 | 2026-11-18 | R5 | 53 / 465 | 40 / 403 | 18 / 157 | +18 de unidade (`matching-engine.test.ts` com 17: cada termo da fórmula com valores à mão, faixas, motivos, arredondamento; `match-badge.test.tsx` com 1), +15 de integração (`matching.test.ts`: carregador, snapshot, vitrine com selo, ordenação, paginação, busca, página do processo) e +5 de ponta a ponta (`compatibilidade.spec.ts`). |
 | 2026-11-18 | R6 | 55 / 480 | 42 / 427 | 19 / 161 | +15 de unidade (`unsubscribe-token.test.ts` com 12, cabeçalhos em `email.test.ts`, `alerts-imports.test.ts` prova que o serviço não puxa `next/headers` nem o Better-Auth, imagem `migrate` com `src/jobs`), +24 de integração (`alerts-service.test.ts` com 15: score 80 × 79, opt-in, exclusões, moderação e janela, conteúdo e cabeçalhos, repetição, concorrência, falha do provedor e os três limites; `unsubscribe-route.test.ts` com 5; `disableEmailAlerts`, índice único e carregador em lote) e +4 de ponta a ponta (`descadastro.spec.ts`). |
 | 2026-11-29 | R7 | 56 / 483 | 43 / 435 | 20 / 166 | Antes, a R6 desligada por variável de ambiente (D65): +3 de unidade (`alerts-job.test.ts` com 2, `EMAIL_ALERTS_ENABLED` em `env.test.ts`). R7: +8 de integração (`saved-service.test.ts` com 7: idempotência e concorrência, remover, só o próprio usuário, encerrado/oculto/suspenso/outra instituição, validação, teto de 50 e a ordem do painel; salvar e remover nas actions) e +5 de ponta a ponta (`salvar.spec.ts`: página do processo e painel, card, processo encerrado depois de salvo, recusa visível no card, visitante). |
-| 2026-11-29 | R8 | 56 / 484 | 43 / 440 | 20 / 167 | +5 de integração (`seed-demo.test.ts`: os quatro conjuntos de dados, a compatibilidade ≥ 80 da estudante com a IC e o seed reaplicado sem duplicar e voltando as etapas), +1 de unidade e +1 de ponta a ponta para o prazo vazio, que mostrava três mensagens erradas (achado nas capturas). As seis capturas saem de `pnpm capturas` (6 de 6). |
+| 2026-11-29 | R8 | 56 / 485 | 43 / 440 | 20 / 167 | +5 de integração (`seed-demo.test.ts`: os quatro conjuntos de dados, a compatibilidade ≥ 80 da estudante com a IC e o seed reaplicado sem duplicar e voltando as etapas), +2 de unidade e +1 de ponta a ponta para o prazo vazio, que mostrava três mensagens erradas (achado nas capturas). As seis capturas saem de `pnpm capturas` (6 de 6). |
 
 **Observações para o texto** (colisões de atalho, violações do axe registradas, o que ficou de fora):
 
@@ -419,7 +419,11 @@ testes aprovados; 37 de integração e 12 de ponta a ponta, não executados.
   do cenário 3 revelou um erro real: com o prazo vazio, o formulário mostrava "Data inválida. Data inválida. O prazo não
   pode ser anterior a hoje.", e o cenário diz que o coordenador "recebe junto ao campo uma mensagem de erro em texto".
   Agora a mensagem é só "Informe o prazo final de inscrição.", com teste de unidade e de ponta a ponta (nenhum teste
-  cobria o prazo vazio). **Divergências com o texto do TCC** (o autor decide): a @tbl-verificacao marca RF13 e RF14
+  cobria o prazo vazio). A revisão de código apontou que a primeira correção (com `abort` do Zod) escondia os erros dos
+  outros campos quando o prazo estava vazio (o do canal de inscrição, por exemplo): refeita sem `abort`, com teste que
+  confere as duas mensagens. Também pediu horários escalonados no histórico dos candidatos demo (empatavam e saíam em
+  ordem aleatória), a limpeza do que um ensaio deixa nas contas demo e que `capturas.txt` só seja datado quando as seis
+  imagens saem. **Divergências com o texto do TCC** (o autor decide): a @tbl-verificacao marca RF13 e RF14
   como atendidos, mas os alertas estão desligados (D65) e não há lembrete de prazo (D66), e o cenário 2 fala em "salva
   um processo com lembrete"; o texto aguarda as figuras `inicial` e `candidatos`, e as capturas usam os nomes deste
   roadmap (`cenario1-lista`, `cenario3-candidatos` etc.).

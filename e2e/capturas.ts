@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { DEMO_OWNER_EMAIL, DEMO_STUDENT_EMAIL } from "../src/db/demo-accounts";
@@ -11,7 +11,27 @@ const DESKTOP = { width: 1280, height: 860 };
 const MOBILE = { width: 390, height: 844 };
 
 test.beforeAll(() => mkdirSync(DIR, { recursive: true }));
+const NAMES = [
+  "cenario1-lista",
+  "cenario1-processo",
+  "cenario2-lista",
+  "cenario2-candidatura",
+  "cenario3-publicar",
+  "cenario3-candidatos",
+];
+// A data só vai para capturas.txt se as seis foram gravadas nesta execução (início marcado em capturas-setup.ts):
+// com uma falha, ela ficaria ao lado de imagens antigas. Uma flag em memória se perderia, porque o Playwright troca
+// de worker depois de uma falha.
+const fresh = (name: string) => {
+  try {
+    return statSync(resolve(DIR, `${name}.png`)).mtimeMs >= Number(process.env.CAPTURAS_START);
+  } catch {
+    return false;
+  }
+};
 test.afterAll(async () => {
+  await closeTestDb();
+  if (!NAMES.every(fresh)) return;
   const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "long" }).format(
     new Date(),
   );
@@ -19,7 +39,6 @@ test.afterAll(async () => {
     resolve(DIR, "capturas.txt"),
     `Capturas do Vértice geradas em ${date} pelo pnpm capturas (seed de demonstração).\n`,
   );
-  await closeTestDb();
 });
 
 async function shot(page: Page, name: string) {

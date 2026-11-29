@@ -28,7 +28,11 @@ export function makeOpportunitySchema(opts: { today: string }) {
       description: restrictedMarkdown(5000).min(1, "Descreva as atividades."),
       roleArea: optionalText(80),
       vacanciesCount: z.number().int().min(1).max(99).default(1),
-      deadline: z.string().min(1, { error: "Informe o prazo final de inscrição.", abort: true }).pipe(dayString),
+      // Uma mensagem por caso, sem `abort`: o prazo vazio não pode esconder os erros dos outros campos.
+      deadline: z.string().superRefine((v, ctx) => {
+        if (v === "") ctx.addIssue({ code: "custom", message: "Informe o prazo final de inscrição." });
+        else if (!dayString.safeParse(v).success) ctx.addIssue({ code: "custom", message: "Data inválida." });
+      }),
       externalUrl: optionalHttpsUrl(500),
       internalSelectionEnabled: z.boolean().default(false),
       customQuestion: optionalText(280),
@@ -63,16 +67,17 @@ export function makeOpportunitySchema(opts: { today: string }) {
 
       if (!o.externalUrl && !o.internalSelectionEnabled) issue("externalUrl", NO_CHANNEL);
 
-      // Prazo inválido já tem a sua mensagem; comparar "" com hoje somaria "anterior a hoje".
-      if (dayString.safeParse(o.deadline).success && o.deadline < opts.today)
-        issue("deadline", "O prazo não pode ser anterior a hoje.");
-      if (o.applicationsOpenOn && o.applicationsOpenOn > o.deadline)
+      // Prazo inválido já tem a sua mensagem: as comparações com ele só valem com uma data de verdade.
+      const deadline = dayString.safeParse(o.deadline).success;
+      if (deadline && o.deadline < opts.today) issue("deadline", "O prazo não pode ser anterior a hoje.");
+      if (deadline && o.applicationsOpenOn && o.applicationsOpenOn > o.deadline)
         issue("applicationsOpenOn", "A abertura das inscrições deve ser até o prazo final.");
       if (o.interviewEndsOn && !o.interviewStartsOn) issue("interviewStartsOn", "Informe o início da entrevista.");
       if (o.interviewStartsOn && o.interviewEndsOn && o.interviewStartsOn > o.interviewEndsOn)
         issue("interviewEndsOn", "O fim da entrevista deve ser depois do início.");
-      if (o.resultOn && o.resultOn < o.deadline) issue("resultOn", "O resultado deve ser depois do prazo final.");
-      if (o.activitiesStartOn && o.activitiesStartOn < o.deadline)
+      if (deadline && o.resultOn && o.resultOn < o.deadline)
+        issue("resultOn", "O resultado deve ser depois do prazo final.");
+      if (deadline && o.activitiesStartOn && o.activitiesStartOn < o.deadline)
         issue("activitiesStartOn", "O início das atividades deve ser depois do prazo final.");
     })
     .transform(({ scholarshipValue, ...rest }) => ({

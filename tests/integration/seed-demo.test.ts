@@ -177,6 +177,18 @@ describe("runDemoSeed", () => {
       );
     expect(events.filter((e) => e.fromStatus === null)).toHaveLength(rows.length);
     expect(events.filter((e) => e.fromStatus !== null)).toHaveLength(rows.filter((r) => r.status !== "APPLIED").length);
+
+    // Histórico em ordem: a candidatura nasce com o evento de criação, e a movimentação vem depois.
+    const apps = await db.select().from(applications).where(eq(applications.opportunityId, d.id));
+    for (const app of apps) {
+      const mine = events.filter((e) => e.applicationId === app.id);
+      const created = mine.find((e) => e.fromStatus === null)!;
+      expect(created.createdAt.getTime()).toBe(app.createdAt.getTime());
+      for (const move of mine.filter((e) => e.fromStatus !== null)) {
+        expect(move.createdAt.getTime()).toBeGreaterThan(created.createdAt.getTime());
+      }
+    }
+    expect(new Set(apps.map((a) => a.createdAt.getTime())).size).toBe(apps.length);
   });
 
   it("reaplicar não duplica pessoas nem candidaturas e devolve a etapa inicial", async () => {
@@ -192,12 +204,17 @@ describe("runDemoSeed", () => {
     const before = await snapshot();
     const student = await userByEmail(DEMO_STUDENT_EMAIL);
     await db.update(applications).set({ status: "ACCEPTED" }).where(eq(applications.userId, student.id));
+    // Ensaio do cenário 2: a estudante se candidata à IC e salva outro processo.
+    const ic = await bySlug("demo-ic-fisica-materiais");
+    const other = await bySlug("demo-monitor-experimentos-fisica");
+    await db.insert(applications).values({ opportunityId: ic.id, userId: student.id });
+    await db.insert(savedOpportunities).values({ userId: student.id, opportunityId: other.id });
 
     await runDemoSeed(new Date(now.getTime() + DAY));
 
     expect(await snapshot()).toEqual(before);
-    const [mine] = await db.select().from(applications).where(eq(applications.userId, student.id));
-    expect(mine!.status).toBe("APPLIED");
+    const mine = await db.select().from(applications).where(eq(applications.userId, student.id));
+    expect(mine.map((a) => a.status)).toEqual(["APPLIED"]);
   });
 
   it("recusa NODE_ENV=production sem tocar no banco", async () => {

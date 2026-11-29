@@ -74,11 +74,15 @@ export function restrictedMarkdown(max: number) {
     });
 }
 
+const DAY_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+
 export const dayString = z
   .string()
-  // `abort`: fora do formato, a checagem do calendário repetiria o mesmo erro.
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Data inválida.", abort: true })
+  .regex(DAY_FORMAT, "Data inválida.")
+  // Fora do formato, o regex já deu o erro: o calendário só confere o que tem formato (sem `abort`, que no Zod 4
+  // impediria as regras entre campos do objeto de rodar).
   .refine((v) => {
+    if (!DAY_FORMAT.test(v)) return true;
     const d = new Date(`${v}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
   }, "Data inválida.");

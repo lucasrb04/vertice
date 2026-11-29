@@ -1,11 +1,12 @@
 import { pathToFileURL } from "node:url";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { closeDb, db, type Tx } from "@/db";
 import { DEMO_OWNER_EMAIL, DEMO_STUDENT_EMAIL } from "@/db/demo-accounts";
 import {
   applicationEvents,
   applications,
   courses,
+  externalApplicationMarks,
   opportunities,
   opportunityTags,
   projectMembers,
@@ -337,6 +338,13 @@ const DEMO_STUDENT_PROFILE = {
   savedSlug: "demo-ic-fisica-materiais",
 };
 
+/** Busca que não pode falhar: curso, tag ou slug renomeado no seed-data dá um erro com o nome, e não um nulo no banco. */
+function must<V>(map: Map<string, V>, key: string): V {
+  const value = map.get(key);
+  if (value === undefined) throw new Error(`Seed de demonstração: "${key}" não existe (seed-data mudou?).`);
+  return value;
+}
+
 /**
  * Estudante demo e candidatos fictícios. Reaplicar volta ao estado inicial: perfil, tags, etapa e resposta das
  * candidaturas e o histórico são regravados.
@@ -352,8 +360,10 @@ async function seedDemoPeople(
     tagIdBySlug: Map<string, string>;
   },
 ): Promise<void> {
-  const selectionId = ctx.opportunityIds.get(DEMO_SELECTION_SLUG)!;
-  for (const person of DEMO_PEOPLE) {
+  const selectionId = must(ctx.opportunityIds, DEMO_SELECTION_SLUG);
+  const savedId = must(ctx.opportunityIds, DEMO_STUDENT_PROFILE.savedSlug);
+  const hoursAgo = (h: number) => new Date(ctx.now.getTime() - h * 3_600_000);
+  for (const [index, person] of DEMO_PEOPLE.entries()) {
     const [user] = await tx
       .insert(users)
       .values({ institutionId: ctx.institutionId, name: person.name, email: person.email, emailVerified: true })
@@ -363,7 +373,7 @@ async function seedDemoPeople(
     const isStudent = person.email === DEMO_STUDENT_EMAIL;
 
     const profile = {
-      courseId: ctx.courseIdByCode.get(person.courseCode)!,
+      courseId: must(ctx.courseIdByCode, person.courseCode),
       currentSemester: person.semester,
       prefersPaidScholarship: isStudent && DEMO_STUDENT_PROFILE.prefersPaidScholarship,
       preferredCategories: isStudent ? DEMO_STUDENT_PROFILE.preferredCategories : [],
@@ -381,17 +391,31 @@ async function seedDemoPeople(
         Object.entries(DEMO_STUDENT_PROFILE.tags).flatMap(([relationType, names]) =>
           names.map((name) => ({
             userId,
-            tagId: ctx.tagIdBySlug.get(normalizeTagSlug(name))!,
+            tagId: must(ctx.tagIdBySlug, normalizeTagSlug(name)),
             relationType: relationType as StudentTagRelation,
             proficiencyLevel: relationType === "KNOWN_SKILL" ? 2 : 1,
           })),
         ),
       );
-      await tx
-        .insert(savedOpportunities)
-        .values({ userId, opportunityId: ctx.opportunityIds.get(DEMO_STUDENT_PROFILE.savedSlug)! })
-        .onConflictDoNothing();
+      await tx.insert(savedOpportunities).values({ userId, opportunityId: savedId }).onConflictDoNothing();
     }
+    // O que um ensaio deixou (outras candidaturas, salvos e marcações) sai: o seed volta ao estado inicial.
+    await tx
+      .delete(applications)
+      .where(and(eq(applications.userId, userId), ne(applications.opportunityId, selectionId)));
+    await tx
+      .delete(savedOpportunities)
+      .where(
+        isStudent
+          ? and(eq(savedOpportunities.userId, userId), ne(savedOpportunities.opportunityId, savedId))
+          : eq(savedOpportunities.userId, userId),
+      );
+    await tx.delete(externalApplicationMarks).where(eq(externalApplicationMarks.userId, userId));
+
+    // Horários explícitos e escalonados: com o `now()` da transação, candidaturas e eventos empatariam e o histórico
+    // do card sairia em ordem aleatória (o desempate é o id).
+    const appliedAt = hoursAgo(12 - 2 * index);
+    const movedAt = hoursAgo(1);
 
     const values = {
       status: person.status,
@@ -401,17 +425,17 @@ async function seedDemoPeople(
     };
     const [application] = await tx
       .insert(applications)
-      .values({ opportunityId: selectionId, userId, ...values })
+      .values({ opportunityId: selectionId, userId, ...values, createdAt: appliedAt, updatedAt: ctx.now })
       .onConflictDoUpdate({
         target: [applications.opportunityId, applications.userId],
-        set: { ...values, updatedAt: ctx.now },
+        set: { ...values, createdAt: appliedAt, updatedAt: ctx.now },
       })
       .returning({ id: applications.id });
     const applicationId = application!.id;
     await tx.delete(applicationEvents).where(eq(applicationEvents.applicationId, applicationId));
     await tx
       .insert(applicationEvents)
-      .values({ applicationId, fromStatus: null, toStatus: "APPLIED", actorUserId: userId });
+      .values({ applicationId, fromStatus: null, toStatus: "APPLIED", actorUserId: userId, createdAt: appliedAt });
     if (person.status !== "APPLIED") {
       await tx.insert(applicationEvents).values({
         applicationId,
@@ -419,6 +443,7 @@ async function seedDemoPeople(
         toStatus: person.status,
         message: person.feedback ?? null,
         actorUserId: ctx.ownerId,
+        createdAt: movedAt,
       });
     }
   }
@@ -497,10 +522,10 @@ export async function runDemoSeed(now: Date = new Date()): Promise<void> {
       const values: OpportunityValues = {
         ...fields,
         institutionId,
-        projectId: projectIds.get(projectSlug)!,
+        projectId: must(projectIds, projectSlug),
         deadlineAt: deadlineFromDay(dayIn(deadlineInDays)),
         closedAt: closedDaysAgo === undefined ? null : deadlineFromDay(dayIn(-closedDaysAgo)),
-        targetCourseIds: courseCodes.map((code) => courseIdByCode.get(code)!),
+        targetCourseIds: courseCodes.map((code) => must(courseIdByCode, code)),
         applicationsOpenOn: schedule ? dayIn(schedule.opens) : null,
         interviewStartsOn: schedule?.interviews ? dayIn(schedule.interviews[0]) : null,
         interviewEndsOn: schedule?.interviews ? dayIn(schedule.interviews[1]) : null,
@@ -521,7 +546,7 @@ export async function runDemoSeed(now: Date = new Date()): Promise<void> {
       const links = Object.entries(tagNames).flatMap(([relationType, names]) =>
         names.map((name) => ({
           opportunityId: row!.id,
-          tagId: tagIdBySlug.get(normalizeTagSlug(name))!,
+          tagId: must(tagIdBySlug, normalizeTagSlug(name)),
           relationType: relationType as TagRelation,
         })),
       );
