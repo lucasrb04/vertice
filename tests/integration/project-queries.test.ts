@@ -58,6 +58,21 @@ describe("consultas do painel", () => {
     expect(panel.open[0]).toMatchObject({ views: 0, externalClicks: 0 });
   });
 
+  it("getProjectPanel põe o contínuo (D69) no fim dos abertos", async () => {
+    const user = (await mkUser("o@unifei.edu.br"))!;
+    const project = (await mkProject())!;
+    await addMember(project.id, user.id, "OWNER");
+    const now = new Date();
+    const rolling = (await mkOpportunity(project.id, { title: "Contínuo", deadlineAt: null }))!;
+    const dated = (await mkOpportunity(project.id, {
+      title: "Com prazo",
+      deadlineAt: new Date(now.getTime() + 24 * H),
+    }))!;
+    const panel = await getProjectPanel(await authorizeProjectRole(user as AuthUser, project.id, ["OWNER"]), now);
+    expect(panel.open.map((o) => o.id)).toEqual([dated.id, rolling.id]);
+    expect(panel.open[1]).toMatchObject({ deadlineAt: null, closedOn: null });
+  });
+
   it("getProjectPanel traz visualizações e cliques no edital de cada processo", async () => {
     const user = (await mkUser("o@unifei.edu.br"))!;
     const project = (await mkProject())!;

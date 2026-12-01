@@ -93,7 +93,7 @@ export async function insertOpportunity(
       projectId,
       slug: opportunitySlug(input.title),
       scholarshipValueCents,
-      deadlineAt: deadlineFromDay(deadline),
+      deadlineAt: deadline === null ? null : deadlineFromDay(deadline),
     })
     .returning({ id: opportunities.id });
 

@@ -123,6 +123,16 @@ describe("listSavedOpportunities", () => {
     expect(list[0]).toMatchObject({ slug: near.slug, projectName: "Laboratório X", isOpen: true, closedOn: null });
     expect(list[2]).toMatchObject({ isOpen: false });
     expect(list[2].closedOn).toBeInstanceOf(Date);
+    // Contínuo (D69): aberto, depois dos abertos com prazo.
+    const rolling = await mkOpportunity(project.id, { title: "Contínuo", deadlineAt: null });
+    await saveOpportunity(user, { opportunityId: rolling.id });
+    expect((await listSavedOpportunities(user)).map((i) => i.title)).toEqual([
+      "Perto",
+      "Longe",
+      "Contínuo",
+      "Recente",
+      "Antigo",
+    ]);
     expect(await savedIdsAmong(user.id, [near.id, hidden.id, crypto.randomUUID()])).toEqual(
       new Set([near.id, hidden.id]),
     );

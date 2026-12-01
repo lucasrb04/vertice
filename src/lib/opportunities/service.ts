@@ -102,7 +102,12 @@ export async function updateOpportunity(
     const { tags, scholarshipValueCents, deadline, ...rest } = data;
     await tx
       .update(opportunities)
-      .set({ ...rest, scholarshipValueCents, deadlineAt: deadlineFromDay(deadline), updatedAt: now })
+      .set({
+        ...rest,
+        scholarshipValueCents,
+        deadlineAt: deadline === null ? null : deadlineFromDay(deadline),
+        updatedAt: now,
+      })
       .where(and(eq(opportunities.id, row.id), eq(opportunities.projectId, project.id)));
     await syncOpportunityTags(tx, { institutionId: row.institutionId, userId: user.id, opportunityId: row.id }, tags);
     await refreshSearchDocument(tx, row.id);
@@ -183,7 +188,8 @@ export async function getOpportunityFormValues(
     description: o.description,
     roleArea: o.roleArea ?? "",
     vacanciesCount: o.vacanciesCount ?? 1,
-    deadline: dup ? "" : dayFromDeadline(o.deadlineAt),
+    // Contínuo (D69) vem da importação: o wizard pede um prazo.
+    deadline: dup || !o.deadlineAt ? "" : dayFromDeadline(o.deadlineAt),
     externalUrl: o.externalUrl ?? "",
     internalSelectionEnabled: o.internalSelectionEnabled,
     customQuestion: o.customQuestion ?? "",

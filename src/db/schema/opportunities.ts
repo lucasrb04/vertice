@@ -62,7 +62,10 @@ export const opportunities = pgTable(
   },
   (t) => [
     uniqueIndex("opportunities_inst_slug_idx").on(t.institutionId, t.slug),
-    check("opportunities_has_channel", sql`${t.internalSelectionEnabled} OR ${t.externalUrl} IS NOT NULL OR ${t.applyByContact}`),
+    check(
+      "opportunities_has_channel",
+      sql`${t.internalSelectionEnabled} OR ${t.externalUrl} IS NOT NULL OR ${t.applyByContact}`,
+    ),
     index("opportunities_status_deadline_idx").on(t.institutionId, t.status, t.deadlineAt),
   ],
 );

@@ -51,8 +51,8 @@ function When({ card }: { card: PublicCard }) {
     return (
       <span className={cn(footChip, "bg-rosa-soft text-rosa-ink")}>
         <CalendarPlus aria-hidden className="size-[18px]" />
-        Inscrições abrem em {deadlineDate(deadlineFromDay(card.applicationsOpenOn))} · até{" "}
-        {deadlineDate(card.deadlineAt)}
+        Inscrições abrem em {deadlineDate(deadlineFromDay(card.applicationsOpenOn))}
+        {card.deadlineAt && ` · até ${deadlineDate(card.deadlineAt)}`}
       </span>
     );
   }
@@ -67,7 +67,8 @@ function When({ card }: { card: PublicCard }) {
       )}
     >
       <Icon aria-hidden className="size-[18px]" />
-      {chip.text} · {deadlineDate(card.deadlineAt)}
+      {chip.text}
+      {card.deadlineAt && ` · ${deadlineDate(card.deadlineAt)}`}
     </span>
   );
 }

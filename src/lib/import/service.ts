@@ -139,7 +139,7 @@ async function planImport(
         .from(opportunities)
         .where(eq(opportunities.projectId, target.id));
       for (const o of existing)
-        seen.set(duplicateKey(normalizeKey(o.title), o.externalUrl, dayFromDeadline(o.deadlineAt)), 0);
+        seen.set(duplicateKey(normalizeKey(o.title), o.externalUrl, o.deadlineAt && dayFromDeadline(o.deadlineAt)), 0);
     }
 
     const publishable: ValidRow[] = [];
@@ -176,7 +176,7 @@ async function planImport(
   };
 }
 
-function duplicateKey(titleKey: string, externalUrl: string | null, deadline: string): string {
+function duplicateKey(titleKey: string, externalUrl: string | null, deadline: string | null): string {
   return JSON.stringify([titleKey, externalUrl, deadline]);
 }
 

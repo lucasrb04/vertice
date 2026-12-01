@@ -34,7 +34,8 @@ function SavedWhen({ item }: { item: SavedItem }) {
         chip.urgent ? "rounded-[9px] bg-urgent-soft px-2 py-0.5 font-semibold text-urgent-ink" : "text-ink-2",
       )}
     >
-      {chip.text} · {deadlineDate(item.deadlineAt)}
+      {chip.text}
+      {item.deadlineAt && ` · ${deadlineDate(item.deadlineAt)}`}
     </span>
   );
 }

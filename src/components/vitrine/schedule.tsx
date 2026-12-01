@@ -1,7 +1,7 @@
 import { formatDay } from "@/lib/time";
 
 type ScheduleDates = {
-  deadlineAt: Date;
+  deadlineAt: Date | null;
   applicationsOpenOn: string | null;
   interviewStartsOn: string | null;
   interviewEndsOn: string | null;
@@ -25,7 +25,7 @@ export function Schedule({ dates }: { dates: ScheduleDates }) {
 
   const rows: [string, string | null][] = [
     ["Abertura das inscrições", opens],
-    ["Fim das inscrições", formatDay(dates.deadlineAt)],
+    ["Fim das inscrições", dates.deadlineAt && formatDay(dates.deadlineAt)],
     ["Entrevistas", interviews],
     ["Resultado", result],
     ["Início das atividades", activities],

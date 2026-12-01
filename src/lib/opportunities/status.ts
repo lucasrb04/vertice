@@ -10,7 +10,9 @@ export function isOpportunityOpen(
   now: Date = new Date(),
 ): boolean {
   return (
-    o.status === "OPEN" && (o.deadlineAt === null || o.deadlineAt.getTime() > now.getTime()) && projectStatus === "ACTIVE"
+    o.status === "OPEN" &&
+    (o.deadlineAt === null || o.deadlineAt.getTime() > now.getTime()) &&
+    projectStatus === "ACTIVE"
   );
 }
 

@@ -150,7 +150,12 @@ export async function sendOpportunityAlerts(opts: { now?: Date } = {}): Promise<
         const match = input ? calculateOpportunityMatch(student, input) : null;
         return match && match.score >= ALERT_MIN_SCORE ? [{ ...c, match }] : [];
       })
-      .sort((a, b) => b.match.score - a.match.score || a.deadlineAt.getTime() - b.deadlineAt.getTime())
+      // Contínuos (sem prazo, D69) por último no desempate.
+      .sort(
+        (a, b) =>
+          b.match.score - a.match.score ||
+          (a.deadlineAt?.getTime() ?? Number.POSITIVE_INFINITY) - (b.deadlineAt?.getTime() ?? Number.POSITIVE_INFINITY),
+      )
       .slice(0, room);
     if (picks.length === 0) continue;
 
@@ -170,7 +175,7 @@ export async function sendOpportunityAlerts(opts: { now?: Date } = {}): Promise<
       projectName: p.projectName,
       url: new URL(`/processo/${p.slug}`, env.NEXT_PUBLIC_APP_URL).toString(),
       score: p.match.score,
-      deadline: deadlineDate(p.deadlineAt),
+      deadline: p.deadlineAt ? deadlineDate(p.deadlineAt) : null,
       reasons: p.match.reasons,
     }));
     const ok = await sendEmail({

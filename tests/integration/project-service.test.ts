@@ -43,7 +43,7 @@ describe("createProjectWithOpportunity", () => {
     expect(members).toHaveLength(1);
     expect(members[0]).toMatchObject({ userId: user.id, role: "OWNER" });
     const [opp] = await db.select().from(opportunities).where(eq(opportunities.id, opportunityId));
-    expect(opp.deadlineAt.getTime()).toBe(deadlineFromDay(input.opportunity.deadline).getTime());
+    expect(opp.deadlineAt!.getTime()).toBe(deadlineFromDay(input.opportunity.deadline!).getTime());
     expect(opp.projectId).toBe(projectId);
     const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
     expect(project.slug).toBe(slugify(input.project.name, 90));
