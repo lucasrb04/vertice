@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 import {
   clearOpportunities,
   closeTestDb,
+  daysFromNow,
   expectNoAxeViolations,
   importCsv,
+  insertProcess,
   loginAs,
   MAIN_PAGES,
   openMainPage,
@@ -25,6 +27,25 @@ for (const which of MAIN_PAGES) {
     await page.reload();
     await expectNoAxeViolations(page);
   });
+}
+
+/** "Explorar todos" e o convite da lista de abertos (D70), com aberto e encerrado. */
+for (const contrast of [false, true]) {
+  for (const path of ["/", "/?situacao=todos"]) {
+    test(`${path} com encerrados: sem violações do axe-core${contrast ? " no alto contraste" : ""}`, async ({
+      page,
+    }) => {
+      await insertProcess({ title: "Aberto", project: { category: "PET" } });
+      await insertProcess({ title: "Encerrado", deadlineAt: daysFromNow(-4), project: { category: "EXTENSION" } });
+      await page.goto(path);
+      if (contrast) {
+        await page.context().addCookies([{ name: "vertice-contrast", value: "high", url: page.url() }]);
+        await page.reload();
+      }
+      await expect(page.getByRole("main").locator("article")).not.toHaveCount(0);
+      await expectNoAxeViolations(page);
+    });
+  }
 }
 
 /** Importação do admin (D68), com a prévia aberta: tabela, selos e o botão de publicar. */

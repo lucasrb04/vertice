@@ -10,6 +10,7 @@ import {
   ExternalLink,
   GraduationCap,
   HandHeart,
+  MessageCircle,
   MousePointerClick,
   Wallet,
 } from "lucide-react";
@@ -185,15 +186,26 @@ export function OpportunityCard({
 
         <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-line-soft pt-3.5">
           <When card={card} />
-          <span className="inline-flex items-center gap-1.5 text-[0.93rem] text-ink-3">
-            {card.internalSelectionEnabled ? (
-              <MousePointerClick aria-hidden className="size-[17px]" />
-            ) : (
-              <ExternalLink aria-hidden className="size-[17px]" />
-            )}
-            {applicationRouteLabel(card)}
-          </span>
-          <span className="text-[0.93rem] text-ink-3">{publishedLabel(card.publishedAt)}</span>
+          {card.isOpen ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-[0.93rem] text-ink-3">
+                {card.internalSelectionEnabled ? (
+                  <MousePointerClick aria-hidden className="size-[17px]" />
+                ) : (
+                  <ExternalLink aria-hidden className="size-[17px]" />
+                )}
+                {applicationRouteLabel(card)}
+              </span>
+              <span className="text-[0.93rem] text-ink-3">{publishedLabel(card.publishedAt)}</span>
+            </>
+          ) : (
+            // Encerrado (D70): muitos projetos recebem voluntários fora do processo; a data de publicação dos
+            // importados é a da importação, não diz nada.
+            <span className="inline-flex items-center gap-1.5 text-[0.93rem] font-medium text-ink-2">
+              <MessageCircle aria-hidden className="size-[17px]" />
+              Pergunte ao projeto sobre novas vagas
+            </span>
+          )}
           <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
             {save && card.isOpen && (
               <SaveButton opportunityId={card.id} title={card.title} initialSaved={save.saved} compact />

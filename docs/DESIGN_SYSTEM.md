@@ -99,7 +99,14 @@ quentes e `brand` aponta para `ink`, para código antigo não voltar ao cinza fr
 - **Painel de filtros** (`Filters` + `FilterSheet*`): coluna de 340px fixa ao rolar no desktop; abaixo de 1100px,
   folha modal que sobe de baixo (só com JavaScript, via `@custom-variant scripting`). "Filtrando por" em rosa só com
   algo ativo; grupos em `<details>` com contador amarelo.
-- **Abas de situação** (`SituationTabs`): links com `aria-current`, contador em pílula escura na aba ativa.
+- **Abas de situação** (`SituationTabs`): links com `aria-current`, contador em pílula escura na aba ativa. Ocupam a
+  linha toda; "Explorar todos" vem depois de um divisor de 1px, com ícone de bússola (D70). No celular quebram linha
+  em vez de rolar. A ordenação fica na linha do título da lista, à direita.
+- **Convite "Não encontrou o que procurava?"** (`ExploreInvite`, D70): card branco no fim da lista de abertos, com até
+  4 quadrados de projeto `sm` sobrepostos (anel de 3px na cor do card), título de seção, texto `ink-2` e botão amarelo
+  "Explorar todos os processos". No celular, empilha e o botão ocupa a largura.
+- **Card encerrado:** o rodapé mostra "Encerrado em …" e "Pergunte ao projeto sobre novas vagas" (ícone de conversa),
+  sem forma de inscrição nem data de publicação.
 - **Confirmação antes de gravar** (`ConfirmSubmitDialog`, D54): `AlertDialog` com título "Confirmar…", descrição
   curta, resumo em lista (`dl` sobre `surface-2`; textos livres com rolagem própria), aviso do que não se desfaz e
   rodapé "Voltar" (foco inicial) + "Confirmar e enviar/publicar" (amarelo). Rola por inteiro em telas baixas.

@@ -168,10 +168,31 @@ test.describe("/processo/[slug]", () => {
     const edital = page.getByRole("link", { name: "Acessar edital" });
     await expect(edital).toHaveAttribute("href", `/processo/${opportunity.slug}/edital`);
     await expect(edital).not.toHaveAttribute("data-slot", "button");
-    await expect(page.getByRole("link", { name: "Ver outros processos do projeto" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Ver o projeto e outros processos" })).toHaveAttribute(
       "href",
       `/projeto/${project.slug}`,
     );
+    // D70: incentivo a procurar o projeto mesmo encerrado, com o contato (projeto com responsável: público).
+    await expect(
+      page.getByText(
+        "Muitos projetos aceitam voluntários fora do período de seleção. Pergunte à equipe sobre novas vagas.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "contato@unifei.edu.br" })).toHaveAttribute(
+      "href",
+      "mailto:contato@unifei.edu.br",
+    );
+  });
+
+  test("encerrado de projeto importado: o contato só com login (D69, D70)", async ({ page }) => {
+    const { opportunity } = await insertProcess({
+      title: "Encerrado importado",
+      deadlineAt: daysFromNow(-20),
+      project: { importedAt: new Date(), contactEmail: "pessoa.importada@unifei.edu.br" },
+    });
+    await page.goto(`/processo/${opportunity.slug}`);
+    await expect(page.getByRole("link", { name: "Entre com sua conta UNIFEI para ver o contato" })).toBeVisible();
+    expect(await page.content()).not.toContain("pessoa.importada@unifei.edu.br");
   });
 
   test("encerrado sem data mostra só o aviso", async ({ page }) => {

@@ -1,14 +1,4 @@
-import {
-  Archive,
-  ChevronDown,
-  GraduationCap,
-  type LucideIcon,
-  Search,
-  Shapes,
-  Sparkles,
-  Wallet,
-  X,
-} from "lucide-react";
+import { ChevronDown, GraduationCap, type LucideIcon, Search, Shapes, Sparkles, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FiltersDisclosure } from "@/components/vitrine/filters-disclosure";
 import type { ProjectCategory } from "@/lib/projects/labels";
@@ -62,14 +52,6 @@ export function activeChips(params: VitrineParams, options: FilterOptions): Chip
       icon: Sparkles,
       label: tagName(slug),
       href: vitrineHref(params, { tags: params.tags.filter((t) => t !== slug) }),
-    });
-  }
-  if (params.includeClosed) {
-    chips.push({
-      key: "closed",
-      icon: Archive,
-      label: "Incluindo encerrados",
-      href: vitrineHref(params, { includeClosed: false }),
     });
   }
   return chips;
@@ -265,17 +247,6 @@ export function Filters({
             </fieldset>
           </Group>
         )}
-
-        <label className={`${checkRow} px-1.5 pt-1`}>
-          <input
-            type="checkbox"
-            name="encerrados"
-            value="1"
-            defaultChecked={params.includeClosed}
-            className={nativeCheck}
-          />
-          Incluir encerrados
-        </label>
 
         <Button type="submit" variant="outline" className="w-full in-data-js:hidden">
           Aplicar

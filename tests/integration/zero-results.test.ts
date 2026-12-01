@@ -86,6 +86,7 @@ describe("shouldLogZeroResult", () => {
       { course: "CCO" },
       { tags: "python" },
       { encerrados: "1" },
+      { situacao: "todos" },
     ]) {
       expect(shouldLogZeroResult(p({ q: "xyz", ...f }), 0)).toBe(false);
     }

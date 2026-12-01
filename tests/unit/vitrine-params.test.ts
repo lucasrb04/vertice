@@ -9,7 +9,6 @@ describe("parseVitrineParams", () => {
       scholarship: null,
       course: null,
       tags: [],
-      includeClosed: false,
       sort: "recent",
       page: 1,
       exact: false,
@@ -54,8 +53,11 @@ describe("parseVitrineParams", () => {
   it("scholarship, encerrados e course", () => {
     expect(parseVitrineParams({ scholarship: "BOTH" }).scholarship).toBeNull();
     expect(parseVitrineParams({ scholarship: "PAID" }).scholarship).toBe("PAID");
-    expect(parseVitrineParams({ encerrados: "1" }).includeClosed).toBe(true);
-    expect(parseVitrineParams({ encerrados: "0" }).includeClosed).toBe(false);
+    // Link antigo da caixinha "Incluir encerrados" (D70): abre "Explorar todos".
+    expect(parseVitrineParams({ encerrados: "1" }).situation).toBe("todos");
+    expect(parseVitrineParams({ encerrados: "0" }).situation).toBe("");
+    expect(parseVitrineParams({ encerrados: "1", situacao: "em-breve" }).situation).toBe("em-breve");
+    expect(parseVitrineParams({ situacao: "todos" }).situation).toBe("todos");
     expect(parseVitrineParams({ corrigir: "0" }).exact).toBe(true);
     expect(parseVitrineParams({ corrigir: "1" }).exact).toBe(false);
     expect(parseVitrineParams({ course: " CCO " }).course).toBe("CCO");
@@ -81,7 +83,8 @@ describe("vitrineHref", () => {
   });
   it("mudar filtro volta à página 1; page explícito é mantido", () => {
     const p = parseVitrineParams({ page: "4", q: "ia" });
-    expect(vitrineHref(p, { includeClosed: true })).toBe("/?q=ia&encerrados=1");
+    expect(vitrineHref(p, { situation: "todos" })).toBe("/?q=ia&situacao=todos");
+    expect(vitrineHref(parseVitrineParams({ encerrados: "1" }))).toBe("/?situacao=todos");
     expect(vitrineHref(p, { exact: true })).toBe("/?q=ia&corrigir=0");
     expect(vitrineHref(p, { page: 5 })).toBe("/?q=ia&page=5");
   });

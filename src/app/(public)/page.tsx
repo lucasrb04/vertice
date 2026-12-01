@@ -1,3 +1,4 @@
+import { HandHeart } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { after } from "next/server";
@@ -5,6 +6,7 @@ import { Shell } from "@/components/layout/shell";
 import { AutoSubmit } from "@/components/vitrine/auto-submit";
 import { CorrectionNotice } from "@/components/vitrine/correction-notice";
 import { EmptyResults } from "@/components/vitrine/empty-results";
+import { ExploreInvite } from "@/components/vitrine/explore-invite";
 import { FilterSheetProvider, FilterSheetTrigger } from "@/components/vitrine/filter-sheet";
 import { activeChips, Filters } from "@/components/vitrine/filters";
 import { OpportunityCard } from "@/components/vitrine/opportunity-card";
@@ -46,7 +48,8 @@ const SORT_SUMMARY: Record<VitrineSort, string> = {
 
 /**
  * A página inicial é a lista de processos (D51): painel de filtros, abas de situação e cards. Sem filtros,
- * todos os abertos, do último publicado para o mais antigo.
+ * todos os abertos, do último publicado para o mais antigo. Os encerrados ficam em "Explorar todos", com o convite
+ * no fim da lista de abertos (D70).
  */
 export default async function Home({
   searchParams,
@@ -60,7 +63,7 @@ export default async function Home({
     listFilterOptions(institution.id),
     cookies(),
   ]);
-  const { items, total, page, pageCount, correction, situationCounts, categoryCounts } = result;
+  const { items, total, page, pageCount, correction, situationCounts, categoryCounts, closedPreview } = result;
   const savedIds = await viewerSavedIds(items.map((card) => card.id));
 
   // Agregado por termo e dia, sem usuário nem IP; a página não espera a gravação.
@@ -93,16 +96,29 @@ export default async function Home({
 
   const chips = activeChips(params, options);
   const filterCount = chips.filter((c) => c.key !== "q").length;
+  const exploring = params.situation === "todos";
   const narrowed = chips.length > 0 || !!params.situation;
-  const headline = narrowed
-    ? `${total} ${total === 1 ? "processo encontrado" : "processos encontrados"}`
-    : `${total} ${total === 1 ? "processo aberto" : "processos abertos"}`;
+  const headline =
+    exploring && total !== 1
+      ? `${total} processos, abertos e anteriores`
+      : narrowed
+        ? `${total} ${total === 1 ? "processo encontrado" : "processos encontrados"}`
+        : `${total} ${total === 1 ? "processo aberto" : "processos abertos"}`;
+  // Quantos a busca e os filtros dariam sem a aba: em "Explorar todos", abertos e encerrados.
+  const untabbed = situationCounts.open + (exploring ? situationCounts.closed : 0);
   const emptyKind =
-    situationCounts.all === 0 && chips.length === 0
-      ? "none"
-      : params.situation && situationCounts.all > 0
-        ? "tab"
-        : "filtered";
+    untabbed === 0 && chips.length === 0 ? "none" : params.situation && untabbed > 0 ? "tab" : "filtered";
+  // Convite aos encerrados (D70): fora de "Explorar todos", no fim da última página ou abaixo do estado vazio.
+  const invite =
+    !exploring && situationCounts.closed > 0 && (items.length === 0 || page === pageCount) ? (
+      <ExploreInvite
+        href={vitrineHref(params, { situation: "todos" })}
+        preview={closedPreview}
+        closed={situationCounts.closed}
+        closedProjects={situationCounts.closedProjects}
+        narrowed={chips.length > 0}
+      />
+    ) : null;
   const selectedTags = params.tags.map((slug) => options.tags.find((t) => t.slug === slug)?.name ?? slug);
   const showTip = cookieStore.get(PUBLISH_TIP_COOKIE)?.value !== "0";
 
@@ -121,10 +137,16 @@ export default async function Home({
               {showTip && <PublishTip />}
               <SearchBox embedded autoFocusShortcut defaultValue={params.q} />
 
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                <SituationTabs params={params} counts={situationCounts} />
-                <FilterSheetTrigger activeCount={filterCount} />
-                <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+              {/* As abas têm a linha toda: com "Explorar todos" (D70) não cabem ao lado da ordenação. */}
+              <SituationTabs params={params} counts={situationCounts} />
+
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[1.02rem] text-ink-2">
+                  <h1 className="text-[1.15rem] font-bold text-ink">{headline}</h1>
+                  {total > 0 && <p>· {SORT_SUMMARY[sortValue]}</p>}
+                </div>
+                <div className="flex min-w-0 items-center gap-2.5 max-sm:w-full">
+                  <FilterSheetTrigger activeCount={filterCount} />
                   <label htmlFor="ordenacao" className="text-[0.95rem] whitespace-nowrap text-ink-2 max-sm:sr-only">
                     Ordenar por
                   </label>
@@ -135,14 +157,19 @@ export default async function Home({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-baseline gap-x-2 text-[1.02rem] text-ink-2">
-                <h1 className="text-[1.15rem] font-bold text-ink">{headline}</h1>
-                {total > 0 && <p>· {SORT_SUMMARY[sortValue]}</p>}
-              </div>
-
+              {exploring && total > 0 && (
+                <p className="flex items-start gap-2.5 rounded-2xl bg-surface px-4 py-3 text-ink-2 shadow-card">
+                  <HandHeart aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />
+                  Muitos projetos aceitam voluntários fora do período de seleção. Nos encerrados, abra o processo e fale
+                  com a equipe do projeto.
+                </p>
+              )}
               {correction ? <CorrectionNotice params={params} correction={correction} /> : null}
               {items.length === 0 ? (
-                <EmptyResults kind={emptyKind} allHref={vitrineHref(params, { situation: "" })} />
+                <>
+                  <EmptyResults kind={emptyKind} allHref={vitrineHref(params, { situation: "" })} />
+                  {invite}
+                </>
               ) : (
                 <>
                   <h2 className="sr-only">Resultados</h2>
@@ -158,9 +185,12 @@ export default async function Home({
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-4">
-                    <Pagination params={params} page={page} pageCount={pageCount} />
-                  </div>
+                  {pageCount > 1 && (
+                    <div className="mt-4">
+                      <Pagination params={params} page={page} pageCount={pageCount} />
+                    </div>
+                  )}
+                  {invite}
                 </>
               )}
             </div>

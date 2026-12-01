@@ -19,7 +19,7 @@ export function shouldLogZeroResult(params: VitrineParams, total: number): boole
     !params.scholarship &&
     !params.course &&
     params.tags.length === 0 &&
-    !params.includeClosed
+    params.situation !== "todos"
   );
 }
 

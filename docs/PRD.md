@@ -64,7 +64,7 @@ Dentro de cada projeto cadastrado, os membros gestores possuem um dos seguintes 
 
 ### RF01 — Vitrine Pública, Busca Textual, Filtros e Tags Abertas
 1. **Timeline de Oportunidades:**
-   * Listagem paginada (ou *infinite scroll* leve) de **processos seletivos abertos**, com prazo de encerramento e requisitos visíveis no card. Processos encerrados não aparecem na vitrine nem nas telas iniciais; só são acessíveis via filtro explícito ("incluir encerrados") e no histórico da página do projeto (D36).
+   * Listagem paginada (ou *infinite scroll* leve) de **processos seletivos abertos**, com prazo de encerramento e requisitos visíveis no card. Processos encerrados não aparecem na vitrine nem nas telas iniciais; só são acessíveis pela opção "Explorar todos" das abas (antes, a caixinha "incluir encerrados"), pelo convite "Não encontrou o que procurava?" no fim da lista de abertos e no histórico da página do projeto (D36, D70).
    * Ordenação selecionável:
      * *Para Visitantes:* "Mais recentes", "Prazo encerrando em breve", "Mais populares".
      * *Para Usuários Logados:* **"Maior Compatibilidade (Match %)"** (padrão), "Mais recentes", "Prazo encerrando em breve".
