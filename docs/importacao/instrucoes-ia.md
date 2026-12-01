@@ -19,7 +19,8 @@ UNIFEI, e cada linha vira um processo publicado.
    `www.lna.br/l/pci`), escreva-o com `https://` na frente. Encurtadores (ex.: `https://bit.ly/...`) são aceitos.
    Link `http://` não é aceito. **Sem link** (inscrição por e-mail, Instagram, WhatsApp, QR code), deixe a célula
    vazia e escreva em `processo_descricao` como se inscrever: o processo aparece como "inscrição pelo contato do
-   projeto".
+   projeto". Nas descrições, **nunca copie e-mail nem telefone** de pessoas (ex.: escreva "envie mensagem para o
+   contato do projeto"): o contato fica protegido, a descrição não.
 5. **Quem pode se candidatar:** inclua só oportunidades a que **alunos da UNIFEI** podem se candidatar. Chamada de
    outra instituição aberta a alunos entra com `projeto_categoria = OUTRO`. Vagas só para graduados, profissionais,
    servidores ou pós-graduandos ficam de fora.

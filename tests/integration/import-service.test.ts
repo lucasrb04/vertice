@@ -14,6 +14,7 @@ import { runSeed } from "@/db/seed";
 import { NotFoundError } from "@/lib/auth/errors";
 import { IMPORT_COLUMN_KEYS } from "@/lib/import/columns";
 import {
+  CONTACT_IN_TEXT_WARNING,
   DUPLICATE_IN_DB,
   duplicateInFile,
   HIDDEN_PROJECT,
@@ -304,6 +305,23 @@ describe("publishImport", () => {
         deadlineAt: deadlineFromDay(day(-30).iso),
       },
       { title: "Pelo contato 2027", externalUrl: null, applyByContact: true, deadlineAt: deadlineFromDay(day(14).iso) },
+    ]);
+  });
+
+  it("avisa quando a descrição traz e-mail ou telefone, que ficariam públicos (D69)", async () => {
+    const user = await admin();
+    const preview = await previewImport(
+      user,
+      csvFile([
+        { processo_descricao: "Mande mensagem no WhatsApp (35) 98871-2364." },
+        { projeto_nome: "Outro projeto", projeto_descricao: "Fale com fulano@gmail.com." },
+        { projeto_nome: "Terceiro projeto" },
+      ]),
+    );
+    expect(preview.ok && preview.report.rows.map((r) => r.messages)).toEqual([
+      [CONTACT_IN_TEXT_WARNING],
+      [CONTACT_IN_TEXT_WARNING],
+      [],
     ]);
   });
 

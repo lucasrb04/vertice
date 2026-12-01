@@ -50,3 +50,6 @@ playwright-report/
 
 # capturas da 4.6 (pnpm capturas)
 /capturas/
+
+# Arquivos reais de importação (D68/D69): têm contatos pessoais e nunca vão para o repositório.
+docs/importacao/vertice-importacao-*.csv

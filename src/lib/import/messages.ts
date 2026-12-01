@@ -6,6 +6,8 @@ export const DUPLICATE_IN_DB = "Processo já publicado no Vértice.";
 export const PAST_DEADLINE_WARNING = "Prazo encerrado: entra como histórico.";
 export const NO_DEADLINE_WARNING = "Sem prazo: inscrições contínuas, fica aberto até ser encerrado.";
 export const NO_LINK_WARNING = "Sem link: inscrição pelo contato do projeto.";
+export const CONTACT_IN_TEXT_WARNING =
+  "Descrição com e-mail ou telefone: esse texto fica público; só o campo de contato é protegido.";
 
 export const duplicateInFile = (line: number) => `Repetido no arquivo (linha ${line}).`;
 export const projectDiffers = (line: number) => `Dados do projeto diferem da linha ${line}; vale a linha ${line}.`;
