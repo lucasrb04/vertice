@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { courses, opportunities, opportunityTags, projects, searchDocuments, tags } from "@/db/schema";
+import { courses, opportunities, opportunityTags, projectMembers, projects, searchDocuments, tags } from "@/db/schema";
 import { calculateOpportunityMatch, type MatchResult, type MatchStudent } from "@/lib/matching/engine";
 import { loadMatchOpportunities } from "@/lib/matching/inputs";
 import { closedOnDate, isOpportunityOpen, openOpportunitySql } from "@/lib/opportunities/status";
@@ -494,6 +494,20 @@ export async function searchOpportunities(
 
 export type TagRef = { slug: string; name: string };
 
+/**
+ * Importado pelo admin e ainda sem nenhum membro (D68): a vitrine avisa que veio de comunicado da UNIFEI. Projeto do
+ * wizard que perdeu os membros (usuário apagado) não é "comunicado", por isso a marca de importado também conta.
+ */
+async function isUnclaimed(projectId: string, importedAt: Date | null): Promise<boolean> {
+  if (!importedAt) return false;
+  const [row] = await db
+    .select({ id: projectMembers.id })
+    .from(projectMembers)
+    .where(eq(projectMembers.projectId, projectId))
+    .limit(1);
+  return row === undefined;
+}
+
 export async function getPublicOpportunity(institutionId: string, slug: string, now: Date = new Date()) {
   const [row] = await db
     .select({
@@ -527,6 +541,8 @@ export async function getPublicOpportunity(institutionId: string, slug: string, 
         createdAt: opportunities.createdAt,
         updatedAt: opportunities.updatedAt,
       },
+      projectId: projects.id,
+      projectImportedAt: projects.importedAt,
       project: {
         slug: projects.slug,
         name: projects.name,
@@ -547,7 +563,8 @@ export async function getPublicOpportunity(institutionId: string, slug: string, 
     .where(and(eq(opportunities.institutionId, institutionId), eq(opportunities.slug, slug), publicOpportunitySql()));
   if (!row) return null;
 
-  const { opportunity, project } = row;
+  const { opportunity } = row;
+  const project = { ...row.project, unclaimed: await isUnclaimed(row.projectId, row.projectImportedAt) };
   const courseRows = opportunity.targetCourseIds.length
     ? await db
         .select({ code: courses.code, name: courses.name })
@@ -591,6 +608,7 @@ export async function getPublicProject(institutionId: string, slug: string, now:
       contactEmail: projects.contactEmail,
       verified: projects.hasInstitutionalBadge,
       status: projects.status,
+      importedAt: projects.importedAt,
     })
     .from(projects)
     .where(
@@ -617,8 +635,13 @@ export async function getPublicProject(institutionId: string, slug: string, now:
     .filter((c) => !c.isOpen)
     .sort((a, b) => (b.closedOn?.getTime() ?? 0) - (a.closedOn?.getTime() ?? 0));
   // O id fica fora de `project`, que vai para a página; só o botão "Denunciar" o usa.
-  const { id: projectId, ...publicProject } = project;
-  return { project: publicProject, projectId, open, closed };
+  const { id: projectId, importedAt, ...publicProject } = project;
+  return {
+    project: { ...publicProject, unclaimed: await isUnclaimed(projectId, importedAt) },
+    projectId,
+    open,
+    closed,
+  };
 }
 
 // ---------- filtros ----------

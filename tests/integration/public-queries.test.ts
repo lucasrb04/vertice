@@ -1,6 +1,7 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
-import { searchSynonyms, tagAliases } from "@/db/schema";
+import { projects, searchSynonyms, tagAliases } from "@/db/schema";
 import { rebuildSearch } from "@/db/search-rebuild";
 import { runSeed } from "@/db/seed";
 import {
@@ -13,7 +14,16 @@ import {
 import { parseVitrineParams } from "@/lib/public/search-params";
 import { getDefaultInstitution } from "@/lib/tenant";
 import { resetDb } from "../helpers/db";
-import { mkCourse, mkForeignInstitution, mkOpportunity, mkProject, mkTag, tagOpportunity } from "../helpers/fixtures";
+import {
+  addMember,
+  mkCourse,
+  mkForeignInstitution,
+  mkOpportunity,
+  mkProject,
+  mkTag,
+  mkUser,
+  tagOpportunity,
+} from "../helpers/fixtures";
 
 const H = 3_600_000;
 const D = 24 * H;
@@ -577,6 +587,28 @@ describe("detalhes", () => {
     const ar = (await getPublicProject(inst, arch.slug))!;
     expect(ar.open).toEqual([]);
     expect(ar.closed).toHaveLength(1);
+  });
+});
+
+describe("projeto sem responsável (D68)", () => {
+  it("unclaimed só para projeto importado sem membros, nas duas consultas", async () => {
+    const imported = await mkProject();
+    await db.update(projects).set({ importedAt: new Date() }).where(eq(projects.id, imported.id));
+    await mkOpportunity(imported.id, { slug: "importada" });
+    const claimed = await mkProject();
+    await db.update(projects).set({ importedAt: new Date() }).where(eq(projects.id, claimed.id));
+    await addMember(claimed.id, (await mkUser("dono@unifei.edu.br")).id, "OWNER");
+    await mkOpportunity(claimed.id, { slug: "reivindicada" });
+    // Projeto do wizard cujo único membro sumiu (usuário apagado): não foi importado, então não é "comunicado".
+    const wizardOrphan = await mkProject();
+    await mkOpportunity(wizardOrphan.id, { slug: "wizard-sem-membro" });
+
+    expect((await getPublicOpportunity(inst, "importada"))!.project.unclaimed).toBe(true);
+    expect((await getPublicOpportunity(inst, "reivindicada"))!.project.unclaimed).toBe(false);
+    expect((await getPublicOpportunity(inst, "wizard-sem-membro"))!.project.unclaimed).toBe(false);
+    expect((await getPublicProject(inst, imported.slug))!.project.unclaimed).toBe(true);
+    expect((await getPublicProject(inst, claimed.slug))!.project.unclaimed).toBe(false);
+    expect((await getPublicProject(inst, wizardOrphan.slug))!.project.unclaimed).toBe(false);
   });
 });
 

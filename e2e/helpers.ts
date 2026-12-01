@@ -412,3 +412,28 @@ export async function confirmSubmit(page: Page, name: "Confirmar e enviar" | "Co
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name }).click();
 }
+
+const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+
+/** Dia `days` depois de hoje, em DD/MM/AAAA, como a planilha da importação escreve. */
+export function brDay(days: number): string {
+  const [y, m, d] = new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** CSV da importação (D68) com as colunas obrigatórias preenchidas; cada linha ajusta o que quiser. */
+export function importCsv(rows: Array<Record<string, string>>): Buffer {
+  const base: Record<string, string> = {
+    projeto_nome: "Projeto importado",
+    projeto_categoria: "PET",
+    projeto_descricao_curta: "Projeto divulgado por e-mail.",
+    projeto_email_contato: "contato@unifei.edu.br",
+    processo_titulo: "Seleção importada",
+    processo_descricao: "Processo divulgado por e-mail.",
+    processo_prazo: brDay(20),
+    processo_link_edital: "https://unifei.edu.br/edital-importado.pdf",
+  };
+  const keys = Object.keys(base);
+  const lines = [keys.join(","), ...rows.map((r) => keys.map((k) => csvCell({ ...base, ...r }[k] ?? "")).join(","))];
+  return Buffer.from(`${lines.join("\n")}\n`, "utf8");
+}

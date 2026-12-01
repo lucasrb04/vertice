@@ -16,7 +16,9 @@ export type AuditAction =
   | "OPPORTUNITY_HIDDEN"
   | "OPPORTUNITY_RESTORED"
   | "REPORTS_DISMISSED"
-  | "TARGET_AUTO_REVIEW";
+  | "TARGET_AUTO_REVIEW"
+  | "PROCESSES_IMPORTED"
+  | "PROJECT_IMPORTED";
 export type AuditTargetType = "PROJECT" | "OPPORTUNITY" | "TAG" | "USER" | "ROUTE";
 
 export type AuditEntry = {
