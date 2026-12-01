@@ -41,7 +41,7 @@ test("admin baixa o contrato, confere a prévia e publica os processos válidos"
     mimeType: "text/csv",
     buffer: importCsv([
       { projeto_nome: project, processo_titulo: `Seleção PET ${suffix}` },
-      { projeto_nome: project, processo_titulo: "Linha sem prazo", processo_prazo: "" },
+      { projeto_nome: project, processo_titulo: "Linha com prazo em texto", processo_prazo: "indeterminado" },
       {
         projeto_nome: existing,
         processo_titulo: "Bolsa já publicada",
@@ -61,7 +61,7 @@ test("admin baixa o contrato, confere a prévia e publica os processos válidos"
   await expect(table.getByText("Duplicado")).toBeVisible();
   await expect(table.getByText("Processo já publicado no Vértice.")).toBeVisible();
   await expect(table.getByText("Erro", { exact: true })).toBeVisible();
-  await expect(table.getByText("processo_prazo: Informe o prazo final de inscrição.")).toBeVisible();
+  await expect(table.getByText("processo_prazo: Data inválida.")).toBeVisible();
 
   await page.getByRole("button", { name: "Publicar 1 processo" }).click();
   const dialog = page.getByRole("alertdialog");
@@ -76,6 +76,68 @@ test("admin baixa o contrato, confere a prévia e publica os processos válidos"
   await page.getByRole("link", { name: project }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
   await expect(page.getByText(UNCLAIMED_NOTICE)).toBeVisible();
+});
+
+test("sem link e sem prazo: inscrições contínuas pelo contato, que só aparece a quem entrou (D69)", async ({
+  page,
+}) => {
+  const suffix = randomUUID().slice(0, 6);
+  const project = `Empresa Júnior ${suffix}`;
+  const title = `Processo contínuo ${suffix}`;
+  const email = `aluno.${suffix}@unifei.edu.br`;
+  await loginAs(page, "admin@unifei.edu.br", "Admin");
+  await page.goto("/admin/importar");
+  await page.getByLabel("Planilha CSV").setInputFiles({
+    name: "vagas.csv",
+    mimeType: "text/csv",
+    buffer: importCsv([
+      {
+        projeto_nome: project,
+        projeto_email_contato: email,
+        processo_titulo: title,
+        processo_link_edital: "",
+        processo_prazo: "",
+      },
+    ]),
+  });
+  await page.getByRole("button", { name: "Conferir arquivo" }).click();
+  const table = page.getByRole("table");
+  await expect(table.getByText("Contínuo", { exact: true })).toBeVisible();
+  await expect(table.getByText("Sem prazo: inscrições contínuas, fica aberto até ser encerrado.")).toBeVisible();
+  await expect(table.getByText("Sem link: inscrição pelo contato do projeto.")).toBeVisible();
+  await page.getByRole("button", { name: "Publicar 1 processo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirmar e publicar" }).click();
+  await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible();
+  const processPath = await page.getByRole("link", { name: title }).getAttribute("href");
+
+  // Sem sessão: o processo está aberto, mas o e-mail não chega ao HTML.
+  await page.context().clearCookies();
+  await page.goto(processPath!);
+  const inscricao = page.getByRole("complementary", { name: "Inscrição" });
+  await expect(inscricao.getByText("Inscrições contínuas", { exact: true })).toBeVisible();
+  await expect(inscricao.getByRole("heading", { name: "Inscrição pelo contato do projeto" })).toBeVisible();
+  await expect(inscricao.getByText("As instruções estão na descrição.")).toBeVisible();
+  await expect(inscricao.getByRole("link", { name: "Entre com sua conta UNIFEI para ver o contato" })).toHaveAttribute(
+    "href",
+    `/entrar?next=${encodeURIComponent(processPath!)}`,
+  );
+  await expect(inscricao.getByRole("link", { name: "Acessar edital" })).toHaveCount(0);
+  expect(await page.content()).not.toContain(email);
+
+  await page.getByRole("link", { name: project }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entre com sua conta UNIFEI para ver o contato" })).toBeVisible();
+  expect(await page.content()).not.toContain(email);
+  const projectPath = new URL(page.url()).pathname;
+
+  // Com sessão, o contato aparece nas duas páginas.
+  await loginAs(page, "aluno.contato@unifei.edu.br", "Aluno");
+  await page.goto(processPath!);
+  await expect(
+    page.getByRole("complementary", { name: "Inscrição" }).getByRole("link", { name: email }),
+  ).toHaveAttribute("href", `mailto:${email}`);
+  await page.goto(projectPath);
+  await expect(page.getByRole("link", { name: email })).toBeVisible();
 });
 
 test("projeto com responsável não mostra o aviso de importado", async ({ page }) => {

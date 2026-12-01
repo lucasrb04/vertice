@@ -1,5 +1,6 @@
 import { BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Shell } from "@/components/layout/shell";
@@ -10,6 +11,7 @@ import { SafeMarkdown } from "@/components/vitrine/safe-markdown";
 import { UnclaimedNotice } from "@/components/vitrine/unclaimed-notice";
 import { getSessionUser } from "@/lib/auth/session";
 import { canReport } from "@/lib/moderation/reports";
+import { contactForViewer } from "@/lib/public/contact";
 import { CATEGORY_LABELS } from "@/lib/public/labels";
 import { getPublicProject, type PublicCard } from "@/lib/public/queries";
 import { viewerSavedIds } from "@/lib/saved/viewer";
@@ -27,15 +29,19 @@ const loadProject = cache(async (slug: string) => {
   return getPublicProject(institution.id, slug);
 });
 
-/** Se o visitante logado pode denunciar o projeto; sem sessão ou com sessão inválida, não. */
-async function viewerCanReport(projectId: string): Promise<boolean> {
+/** Se há visitante logado e se ele pode denunciar o projeto; sem sessão ou com sessão inválida, nenhum dos dois. */
+async function findViewer(projectId: string): Promise<{ signedIn: boolean; canReport: boolean }> {
   try {
     const sessionUser = await getSessionUser();
-    return sessionUser ? await canReport(sessionUser.id, { targetType: "PROJECT", targetId: projectId }) : false;
+    if (!sessionUser) return { signedIn: false, canReport: false };
+    return {
+      signedIn: true,
+      canReport: await canReport(sessionUser.id, { targetType: "PROJECT", targetId: projectId }),
+    };
   } catch {
     // Sem o objeto do erro: o do Drizzle traz a consulta e os parâmetros.
     console.error("[projeto] falha ao consultar a sessão");
-    return false;
+    return { signedIn: false, canReport: false };
   }
 }
 
@@ -64,7 +70,12 @@ export default async function ProjetoPage({ params }: Props) {
   if (!result) notFound();
   const { project, projectId, open, closed } = result;
   // Página pública: a sessão é só consultada, nunca exigida.
-  const [reportable, savedIds] = await Promise.all([viewerCanReport(projectId), viewerSavedIds(open.map((c) => c.id))]);
+  const [{ signedIn, canReport: reportable }, savedIds] = await Promise.all([
+    findViewer(projectId),
+    viewerSavedIds(open.map((c) => c.id)),
+  ]);
+  // Projeto sem responsável: o e-mail só vai no HTML para quem entrou (D69).
+  const contact = contactForViewer(project, signedIn);
 
   const details: [string, string][] = [];
   if (project.institute) details.push(["Instituto", project.institute]);
@@ -126,9 +137,15 @@ export default async function ProjetoPage({ params }: Props) {
               </li>
             )}
             <li className="min-w-0">
-              <a href={`mailto:${project.contactEmail}`} className={LINK}>
-                {project.contactEmail}
-              </a>
+              {contact ? (
+                <a href={`mailto:${contact}`} className={LINK}>
+                  {contact}
+                </a>
+              ) : (
+                <Link href={`/entrar?next=${encodeURIComponent(`/projeto/${project.slug}`)}`} className={LINK}>
+                  Entre com sua conta UNIFEI para ver o contato
+                </Link>
+              )}
             </li>
           </ul>
           {reportable && <ReportDialog targetType="PROJECT" targetId={projectId} />}
