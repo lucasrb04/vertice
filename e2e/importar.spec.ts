@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { brDay, clearOpportunities, closeTestDb, importCsv, insertProcess, loginAs } from "./helpers";
+import { UNCLAIMED_NOTICE } from "../src/lib/import/messages";
+import { addProjectMember, brDay, clearOpportunities, closeTestDb, importCsv, insertProcess, loginAs } from "./helpers";
 
 test.beforeEach(clearOpportunities);
 test.afterAll(closeTestDb);
@@ -70,6 +71,23 @@ test("admin baixa o contrato, confere a prévia e publica os processos válidos"
   await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible();
   await page.getByRole("link", { name: `Seleção PET ${suffix}` }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Seleção PET ${suffix}` })).toBeVisible();
+  await expect(page.getByText(UNCLAIMED_NOTICE)).toBeVisible();
+
+  await page.getByRole("link", { name: project }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
+  await expect(page.getByText(UNCLAIMED_NOTICE)).toBeVisible();
+});
+
+test("projeto com responsável não mostra o aviso de importado", async ({ page }) => {
+  const { project, opportunity } = await insertProcess({ title: "Processo com dono" });
+  await loginAs(page, "dono.importar@unifei.edu.br", "Dono");
+  await addProjectMember(project.id, "dono.importar@unifei.edu.br", "OWNER");
+  await page.goto(`/processo/${opportunity.slug}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Processo com dono" })).toBeVisible();
+  await expect(page.getByText(UNCLAIMED_NOTICE)).toHaveCount(0);
+  await page.goto(`/projeto/${project.slug}`);
+  await expect(page.getByRole("heading", { level: 1, name: project.name })).toBeVisible();
+  await expect(page.getByText(UNCLAIMED_NOTICE)).toHaveCount(0);
 });
 
 test("trocar de arquivo descarta a prévia anterior", async ({ page }) => {

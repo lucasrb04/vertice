@@ -7,6 +7,7 @@ import { ReportDialog } from "@/components/moderation/report-dialog";
 import { OpportunityCard } from "@/components/vitrine/opportunity-card";
 import { ProjectTile } from "@/components/vitrine/project-tile";
 import { SafeMarkdown } from "@/components/vitrine/safe-markdown";
+import { UnclaimedNotice } from "@/components/vitrine/unclaimed-notice";
 import { getSessionUser } from "@/lib/auth/session";
 import { canReport } from "@/lib/moderation/reports";
 import { CATEGORY_LABELS } from "@/lib/public/labels";
@@ -98,6 +99,7 @@ export default async function ProjetoPage({ params }: Props) {
             </p>
           </div>
           <p className="max-w-[70ch] text-[1.02rem] [overflow-wrap:anywhere] text-ink-2">{project.shortDescription}</p>
+          {!project.hasOwner && <UnclaimedNotice />}
           {details.length > 0 && (
             <dl className="flex flex-wrap gap-x-6 gap-y-1">
               {details.map(([label, value]) => (

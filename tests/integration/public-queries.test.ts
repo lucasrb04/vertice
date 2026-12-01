@@ -13,7 +13,16 @@ import {
 import { parseVitrineParams } from "@/lib/public/search-params";
 import { getDefaultInstitution } from "@/lib/tenant";
 import { resetDb } from "../helpers/db";
-import { mkCourse, mkForeignInstitution, mkOpportunity, mkProject, mkTag, tagOpportunity } from "../helpers/fixtures";
+import {
+  addMember,
+  mkCourse,
+  mkForeignInstitution,
+  mkOpportunity,
+  mkProject,
+  mkTag,
+  mkUser,
+  tagOpportunity,
+} from "../helpers/fixtures";
 
 const H = 3_600_000;
 const D = 24 * H;
@@ -577,6 +586,21 @@ describe("detalhes", () => {
     const ar = (await getPublicProject(inst, arch.slug))!;
     expect(ar.open).toEqual([]);
     expect(ar.closed).toHaveLength(1);
+  });
+});
+
+describe("projeto sem responsável (D68)", () => {
+  it("hasOwner é falso sem membros e verdadeiro com OWNER, nas duas consultas", async () => {
+    const orphan = await mkProject();
+    await mkOpportunity(orphan.id, { slug: "orfa" });
+    const owned = await mkProject();
+    await addMember(owned.id, (await mkUser("dono@unifei.edu.br")).id, "OWNER");
+    await mkOpportunity(owned.id, { slug: "com-dono" });
+
+    expect((await getPublicOpportunity(inst, "orfa"))!.project.hasOwner).toBe(false);
+    expect((await getPublicOpportunity(inst, "com-dono"))!.project.hasOwner).toBe(true);
+    expect((await getPublicProject(inst, orphan.slug))!.project.hasOwner).toBe(false);
+    expect((await getPublicProject(inst, owned.slug))!.project.hasOwner).toBe(true);
   });
 });
 

@@ -14,6 +14,7 @@ import { Requirements } from "@/components/vitrine/requirements";
 import { SafeMarkdown } from "@/components/vitrine/safe-markdown";
 import { SaveButton } from "@/components/vitrine/save-button";
 import { Schedule } from "@/components/vitrine/schedule";
+import { UnclaimedNotice } from "@/components/vitrine/unclaimed-notice";
 import { getMyApplicationId } from "@/lib/applications/queries";
 import { getSessionUser } from "@/lib/auth/session";
 import { logError } from "@/lib/log";
@@ -193,6 +194,7 @@ export default async function ProcessoPage({ params }: Props) {
               )}{" "}
               <span className="whitespace-nowrap text-ink-2">· {CATEGORY_LABELS[project.category]}</span>
             </p>
+            {!project.hasOwner && <UnclaimedNotice className="mt-1" />}
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="Resumo">
               {facts.map(({ icon: Icon, text, money }) => (
                 <li
