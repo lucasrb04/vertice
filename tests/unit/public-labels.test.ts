@@ -54,7 +54,19 @@ describe("publishedLabel", () => {
   });
 });
 
+describe("deadlineChip sem prazo", () => {
+  it("inscrições contínuas nunca são urgentes", () => {
+    expect(deadlineChip(null)).toEqual({ text: "Inscrições contínuas", urgent: false });
+  });
+});
+
 describe("applicationRouteLabel", () => {
+  it("sem link e sem plataforma, pelo contato do projeto (D69)", () => {
+    expect(applicationRouteLabel({ internalSelectionEnabled: false, hasExternalUrl: false })).toBe(
+      "Pelo contato do projeto",
+    );
+  });
+
   it("as três formas de inscrição", () => {
     expect(applicationRouteLabel({ internalSelectionEnabled: true, hasExternalUrl: false })).toBe(
       "Inscrição pelo Vértice",

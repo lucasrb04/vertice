@@ -22,7 +22,8 @@ export const SCHOLARSHIP_LABELS = {
 export type ScholarshipType = keyof typeof SCHOLARSHIP_LABELS;
 
 /** Texto fixo `DEADLINE_LABEL`: "Inscrições até dd/mm/aaaa, 23h59 (horário de Brasília)". */
-export function deadlineLabel(day: Date | string): string {
+export function deadlineLabel(day: Date | string | null): string {
+  if (day === null) return "Inscrições contínuas, sem prazo final";
   return `Inscrições até ${formatDay(day)}, 23h59 (horário de Brasília)`;
 }
 

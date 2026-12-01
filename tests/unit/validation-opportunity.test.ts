@@ -138,3 +138,30 @@ describe("mensagens em português (locale Zod)", () => {
     expect(m).toContain("Pequeno demais");
   });
 });
+
+describe("makeOpportunitySchema no modo importado (D69)", () => {
+  const imp = makeOpportunitySchema({ today: "2026-10-27", imported: true });
+
+  it("prazo vazio vira inscrições contínuas (deadline null)", () => {
+    expect(imp.parse(v({ deadline: "" })).deadline).toBeNull();
+  });
+  it("prazo passado entra como histórico", () => {
+    expect(imp.parse(v({ deadline: "2026-03-01" })).deadline).toBe("2026-03-01");
+  });
+  it("texto no lugar da data continua inválido", () => {
+    expect(issueMessages(imp, v({ deadline: "indeterminado" }))).toEqual(["Data inválida."]);
+  });
+  it("sem link nem plataforma liga a inscrição pelo contato", () => {
+    expect(imp.parse(v({ externalUrl: "" })).applyByContact).toBe(true);
+    expect(imp.parse(v({})).applyByContact).toBe(false);
+  });
+  it("sem prazo, as datas do cronograma não são comparadas com ele", () => {
+    expect(imp.safeParse(v({ deadline: "", applicationsOpenOn: "2026-11-01", resultOn: "2026-11-02" })).success).toBe(
+      true,
+    );
+  });
+  it("fora da importação, o canal pelo contato nunca liga", () => {
+    expect(s.parse(v({})).applyByContact).toBe(false);
+    expect(s.parse(v({ externalUrl: "", internalSelectionEnabled: true })).applyByContact).toBe(false);
+  });
+});
