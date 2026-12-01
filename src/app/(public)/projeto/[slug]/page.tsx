@@ -136,17 +136,20 @@ export default async function ProjetoPage({ params }: Props) {
                 </a>
               </li>
             )}
-            <li className="min-w-0">
-              {contact ? (
-                <a href={`mailto:${contact}`} className={LINK}>
-                  {contact}
-                </a>
-              ) : (
-                <Link href={`/entrar?next=${encodeURIComponent(`/projeto/${project.slug}`)}`} className={LINK}>
-                  Entre com sua conta UNIFEI para ver o contato
-                </Link>
-              )}
-            </li>
+            {/* Projeto importado pode não ter e-mail (D69). */}
+            {project.contactEmail && (
+              <li className="min-w-0">
+                {contact ? (
+                  <a href={`mailto:${contact}`} className={LINK}>
+                    {contact}
+                  </a>
+                ) : (
+                  <Link href={`/entrar?next=${encodeURIComponent(`/projeto/${project.slug}`)}`} className={LINK}>
+                    Entre com sua conta UNIFEI para ver o contato
+                  </Link>
+                )}
+              </li>
+            )}
           </ul>
           {reportable && <ReportDialog targetType="PROJECT" targetId={projectId} />}
         </div>

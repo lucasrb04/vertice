@@ -27,5 +27,16 @@ export const projectInputSchema = z.object({
   instagramUrl: optionalHttpsUrl(255),
 });
 
+/** Importação (D69): o comunicado pode não trazer e-mail de contato; vazio vira `null`. O wizard segue exigindo. */
+export const importedProjectSchema = projectInputSchema.extend({
+  contactEmail: z
+    .email("E-mail inválido.")
+    .max(255)
+    .or(z.literal(""))
+    .nullish()
+    .transform((v) => v || null),
+});
+
 export type ProjectInput = z.output<typeof projectInputSchema>;
+export type ImportedProjectInput = z.output<typeof importedProjectSchema>;
 export type ProjectFormValues = z.input<typeof projectInputSchema>;

@@ -27,13 +27,16 @@ UNIFEI, e cada linha vira um processo publicado.
    decide o que fazer. Não complete por dedução nem por conhecimento externo.
 3. **E-mail de contato:** use só um e-mail que aparece na mensagem como contato do projeto ou do processo. Os
    remetentes genéricos (\`divulgacao@unifei.edu.br\`, \`sistemas@mail.unifei.edu.br\`) **não** servem como contato
-   do projeto. Se a mensagem traz o e-mail do projeto e o e-mail pessoal de alguém, prefira o do projeto.
+   do projeto. Se a mensagem traz o e-mail do projeto e o e-mail pessoal de alguém, prefira o do projeto. Se a
+   mensagem não traz nenhum e-mail de contato, deixe a célula vazia: a linha entra se tiver link (regra 4).
 4. **Link do edital:** precisa começar com \`https://\`. Se o e-mail traz o link sem protocolo (ex.:
    \`www.lna.br/l/pci\`), escreva-o com \`https://\` na frente. Encurtadores (ex.: \`https://bit.ly/...\`) são aceitos.
-   Link \`http://\` não é aceito. **Sem link** (inscrição por e-mail, Instagram, WhatsApp, QR code), deixe a célula
+   Link \`http://\` não é aceito. Inscrição pelo Instagram ("link na bio"): use o link do perfil (ex.:
+   \`https://instagram.com/equipe\`). **Sem link** (inscrição por e-mail, WhatsApp, QR code), deixe a célula
    vazia e escreva em \`processo_descricao\` como se inscrever: o processo aparece como "inscrição pelo contato do
    projeto". Nas descrições, **nunca copie e-mail nem telefone** de pessoas (ex.: escreva "envie mensagem para o
-   contato do projeto"): o contato fica protegido, a descrição não.
+   contato do projeto"): o contato fica protegido, a descrição não. Linha sem link e sem e-mail de contato volta
+   como erro, porque não há como se inscrever.
 5. **Quem pode se candidatar:** inclua só oportunidades a que **alunos da UNIFEI** podem se candidatar. Chamada de
    outra instituição aberta a alunos entra com \`projeto_categoria = OUTRO\`. Vagas só para graduados, profissionais,
    servidores ou pós-graduandos ficam de fora.
@@ -41,7 +44,8 @@ UNIFEI, e cada linha vira um processo publicado.
    cursos e avisos sem inscrição.
 7. **Prazo:** inclua também os processos com prazo já vencido; eles entram como histórico do projeto. Se o
    processo não tem prazo (fluxo contínuo), deixe \`processo_prazo\` **vazio**: nunca escreva palavras como
-   "indeterminado" no lugar da data. Vazio vira "inscrições contínuas".
+   "indeterminado" no lugar da data. Vazio vira "inscrições contínuas", a não ser que o comunicado tenha mais de
+   90 dias: aí o processo entra encerrado. Por isso, preencha sempre \`origem_data\` com a data do e-mail.
 8. **Mesmo edital em vários e-mails** (divulgação, prorrogação, retificação): gere **uma linha só**, com a
    informação mais recente (ex.: o prazo prorrogado).
 9. **Mesmo projeto em linhas diferentes:** escreva \`projeto_nome\` exatamente igual em todas elas.

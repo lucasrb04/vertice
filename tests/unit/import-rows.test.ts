@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { IMPORT_COLUMNS } from "@/lib/import/columns";
+import { NO_LINK_NOR_CONTACT } from "@/lib/import/messages";
 import { normalizeKey, validateRow } from "@/lib/import/rows";
 import { makeOpportunitySchema } from "@/lib/validation/opportunity";
 import { projectInputSchema } from "@/lib/validation/project";
@@ -169,6 +170,21 @@ describe("validateRow", () => {
     expect(error).toMatch(/^processo_horas_semanais: /);
   });
 
+  it("e-mail de contato vazio é aceito quando há link (D69)", () => {
+    const result = run({ projeto_email_contato: "" });
+    expect(result.ok && result.row.project.contactEmail).toBeNull();
+  });
+
+  it("sem link e sem e-mail de contato não há como se inscrever", () => {
+    expect(errorsOf({ projeto_email_contato: "", processo_link_edital: "" })).toEqual([NO_LINK_NOR_CONTACT]);
+  });
+
+  it("e-mail de contato preenchido continua validado", () => {
+    expect(errorsOf({ projeto_email_contato: "fulano(at)unifei" })).toEqual([
+      "projeto_email_contato: E-mail inválido.",
+    ]);
+  });
+
   it("link do edital vazio liga a inscrição pelo contato do projeto (D69)", () => {
     const result = run({ processo_link_edital: "" });
     expect(result.ok && result.row.opportunity).toMatchObject({ externalUrl: null, applyByContact: true });
@@ -183,7 +199,11 @@ describe("validateRow", () => {
   });
 
   it("junta vários erros, de projeto e de processo, prefixados pela coluna", () => {
-    const errors = errorsOf({ projeto_email_contato: "", projeto_descricao_curta: "", processo_titulo: "Oi" });
+    const errors = errorsOf({
+      projeto_email_contato: "sem-arroba",
+      projeto_descricao_curta: "",
+      processo_titulo: "Oi",
+    });
     expect(errors).toHaveLength(3);
     expect(errors.some((e) => e.startsWith("projeto_email_contato: "))).toBe(true);
     expect(errors).toContain("projeto_descricao_curta: Informe uma descrição curta.");

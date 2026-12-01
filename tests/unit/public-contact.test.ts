@@ -8,6 +8,9 @@ describe("contactForViewer (D69)", () => {
     expect(contactForViewer({ contactEmail: email, unclaimed: false }, false)).toBe(email);
     expect(contactForViewer({ contactEmail: email, unclaimed: false }, true)).toBe(email);
   });
+  it("projeto importado sem e-mail não tem contato a mostrar", () => {
+    expect(contactForViewer({ contactEmail: null, unclaimed: true }, true)).toBeNull();
+  });
   it("projeto sem responsável: só para quem está logado", () => {
     expect(contactForViewer({ contactEmail: email, unclaimed: true }, false)).toBeNull();
     expect(contactForViewer({ contactEmail: email, unclaimed: true }, true)).toBe(email);

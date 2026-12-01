@@ -366,7 +366,7 @@ export const projects = pgTable(
     advisorName: varchar("advisor_name", { length: 120 }), // Professor Orientador / Coordenador
     websiteUrl: varchar("website_url", { length: 255 }),
     instagramUrl: varchar("instagram_url", { length: 255 }),
-    contactEmail: varchar("contact_email", { length: 255 }).notNull(),
+    contactEmail: varchar("contact_email", { length: 255 }), // Nulo só em projeto importado sem e-mail (D69)
     hasInstitutionalBadge: boolean("has_institutional_badge").notNull().default(false), // "Projeto verificado" — concedido manualmente pelo admin (D31)
     status: projectStatusEnum("status").notNull().default("ACTIVE"),
     statusBeforeModeration: projectStatusEnum("status_before_moderation"), // Restaurar volta a ele; nulo fora da moderação

@@ -23,6 +23,7 @@ import {
   OWNED_PROJECT,
   PAST_DEADLINE_WARNING,
   projectDiffers,
+  staleRollingWarning,
 } from "@/lib/import/messages";
 import { type ImportFile, previewImport, publishImport } from "@/lib/import/service";
 import { tagCreationLimiter } from "@/lib/security/rate-limit";
@@ -322,6 +323,52 @@ describe("publishImport", () => {
       [CONTACT_IN_TEXT_WARNING],
       [CONTACT_IN_TEXT_WARNING],
       [],
+    ]);
+  });
+
+  it("projeto novo pega o e-mail de contato da primeira linha do grupo que tiver um (D69)", async () => {
+    const user = await admin();
+    const result = await publishOk(
+      user,
+      csvFile([
+        { projeto_email_contato: "" },
+        { processo_titulo: "Segunda seleção 2027", projeto_email_contato: "equipe@unifei.edu.br" },
+      ]),
+    );
+    const [project] = await db.select().from(projects);
+    expect(project.contactEmail).toBe("equipe@unifei.edu.br");
+    expect(result.report.rows.map((r) => r.messages)).toEqual([[], []]);
+  });
+
+  it("projeto sem e-mail em nenhuma linha fica sem contato", async () => {
+    const user = await admin();
+    await publishOk(user, csvFile([{ projeto_email_contato: "" }]));
+    const [project] = await db.select().from(projects);
+    expect(project.contactEmail).toBeNull();
+  });
+
+  it("sem prazo e comunicado de mais de 90 dias entra encerrado na data do comunicado (D69)", async () => {
+    const user = await admin();
+    const file = csvFile([
+      { processo_titulo: "Antigo sem prazo", processo_prazo: "", origem_data: day(-91).br },
+      { processo_titulo: "Recente sem prazo", processo_prazo: "", origem_data: day(-90).br },
+      { processo_titulo: "Sem data de origem", processo_prazo: "" },
+    ]);
+    const preview = await previewImport(user, file);
+    expect(preview.ok && preview.report.rows.map((r) => r.messages)).toEqual([
+      [staleRollingWarning(day(-91).br)],
+      [NO_DEADLINE_WARNING],
+      [NO_DEADLINE_WARNING],
+    ]);
+    await publishOk(user, file);
+    const rows = await db
+      .select({ title: opportunities.title, status: opportunities.status, closedAt: opportunities.closedAt })
+      .from(opportunities)
+      .orderBy(opportunities.title);
+    expect(rows).toEqual([
+      { title: "Antigo sem prazo", status: "CLOSED", closedAt: deadlineFromDay(day(-91).iso) },
+      { title: "Recente sem prazo", status: "OPEN", closedAt: null },
+      { title: "Sem data de origem", status: "OPEN", closedAt: null },
     ]);
   });
 

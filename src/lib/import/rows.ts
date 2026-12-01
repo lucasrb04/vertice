@@ -1,7 +1,8 @@
 import type { z } from "zod";
 import { makeOpportunitySchema, type OpportunityInput } from "@/lib/validation/opportunity";
-import { type ProjectInput, projectInputSchema } from "@/lib/validation/project";
+import { type ImportedProjectInput, importedProjectSchema } from "@/lib/validation/project";
 import { CATEGORY_CODES, IMPORT_COLUMNS, type ImportColumn, SCHOLARSHIP_CODES } from "./columns";
+import { NO_LINK_NOR_CONTACT } from "./messages";
 import type { RawRow } from "./read-file";
 
 export type RowOrigin = { subject: string | null; date: string | null };
@@ -11,7 +12,7 @@ export type ValidRow = {
   projectKey: string;
   titleKey: string;
   origin: RowOrigin;
-  project: ProjectInput;
+  project: ImportedProjectInput;
   opportunity: OpportunityInput;
 };
 
@@ -93,10 +94,10 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
   };
   const tags = (key: string) => list(v(key)).map((name) => ({ name }));
 
-  const projectValues: z.input<typeof projectInputSchema> = {
+  const projectValues: z.input<typeof importedProjectSchema> = {
     name: v("projeto_nome"),
     acronym: v("projeto_sigla"),
-    category: code("projeto_categoria", CATEGORY_CODES) as z.input<typeof projectInputSchema>["category"],
+    category: code("projeto_categoria", CATEGORY_CODES) as z.input<typeof importedProjectSchema>["category"],
     institute: v("projeto_instituto"),
     advisorName: v("projeto_coordenador"),
     shortDescription: v("projeto_descricao_curta"),
@@ -136,7 +137,12 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
     },
   };
 
-  const project = projectInputSchema.safeParse(projectValues);
+  // Sem link, a inscrição é pelo e-mail de contato (D69): sem nenhum dos dois, a linha não tem canal.
+  if (!v("processo_link_edital") && !v("projeto_email_contato")) {
+    flagged.opportunity.add("externalUrl");
+    errors.push(NO_LINK_NOR_CONTACT);
+  }
+  const project = importedProjectSchema.safeParse(projectValues);
   const opportunity = opportunitySchema.safeParse(opportunityValues);
   const collect = (scope: "project" | "opportunity", issues: z.core.$ZodIssue[]) => {
     for (const issue of issues) {

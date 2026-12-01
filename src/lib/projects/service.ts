@@ -76,7 +76,8 @@ export async function assertCoursesBelongToInstitution(
 
 export async function insertOpportunity(
   tx: Tx,
-  ctx: { user: AuthUser; projectId: string; skipTagRateLimit?: boolean },
+  /** `closedAt`: a importação grava já encerrado o processo sem prazo de comunicado antigo (D69). */
+  ctx: { user: AuthUser; projectId: string; skipTagRateLimit?: boolean; closedAt?: Date },
   input: OpportunityInput,
 ): Promise<string> {
   const { user, projectId } = ctx;
@@ -94,6 +95,7 @@ export async function insertOpportunity(
       slug: opportunitySlug(input.title),
       scholarshipValueCents,
       deadlineAt: deadline === null ? null : deadlineFromDay(deadline),
+      ...(ctx.closedAt ? { status: "CLOSED" as const, closedAt: ctx.closedAt } : {}),
     })
     .returning({ id: opportunities.id });
 
@@ -118,7 +120,11 @@ export async function insertOpportunity(
 export async function insertProjectWithFreeSlug(
   tx: Tx,
   institutionId: string,
-  values: ProjectInput & { importedAt?: Date; importedByUserId?: string },
+  values: Omit<ProjectInput, "contactEmail"> & {
+    contactEmail: string | null;
+    importedAt?: Date;
+    importedByUserId?: string;
+  },
 ): Promise<{ id: string; slug: string }> {
   const base = projectSlugBase(values.name);
   let slug = await nextFreeProjectSlug(tx, institutionId, base);

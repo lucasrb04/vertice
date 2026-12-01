@@ -283,9 +283,11 @@ export default async function ProcessoPage({ params }: Props) {
                       {contact}
                     </a>
                   ) : (
-                    <Link href={`/entrar?next=${encodeURIComponent(`/processo/${slug}`)}`} className={sideLink}>
-                      Entre com sua conta UNIFEI para ver o contato
-                    </Link>
+                    project.contactEmail && (
+                      <Link href={`/entrar?next=${encodeURIComponent(`/processo/${slug}`)}`} className={sideLink}>
+                        Entre com sua conta UNIFEI para ver o contato
+                      </Link>
+                    )
                   )}
                   <p className="text-sm leading-relaxed text-ink-2">As instruções estão na descrição.</p>
                 </section>

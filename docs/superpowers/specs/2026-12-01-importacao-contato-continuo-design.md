@@ -29,6 +29,14 @@ Os comunicados da UNIFEI trazem casos que o contrato recusava:
 - **Validações cruzadas:** com prazo nulo, as comparações entre o prazo e as datas de abertura, resultado e início das atividades deixam de valer.
 - **No arquivo:** prazo vazio significa contínuo. Um texto como `indeterminado` continua "Data inválida.": a IA deve deixar a célula vazia.
 
+### 2.2.1 Sem prazo, mas comunicado antigo (adendo do teste com o arquivo real)
+
+Prazo vazio de comunicado com mais de 90 dias (`origem_data`) não é fluxo contínuo de verdade: o e-mail só não trazia a data. O processo entra **encerrado** (`status = CLOSED`, `closedAt` = dia do comunicado) e a prévia avisa: "Sem prazo e comunicado de dd/mm/aaaa, há mais de 90 dias: entra encerrado." Sem `origem_data` válida, segue contínuo. No arquivo real de 185 linhas, isso derrubou de 17 para 3 os processos abertos.
+
+### 2.2.2 E-mail de contato opcional na importação (adendo)
+
+O comunicado nem sempre traz e-mail. Na importação, `projeto_email_contato` vazio é aceito quando há link; sem link e sem e-mail, a linha é recusada ("não há como se inscrever"). `projects.contact_email` passa a aceitar nulo, e a página não mostra contato quando não há. O projeto novo pega o primeiro e-mail que aparecer entre as linhas do grupo. O wizard segue exigindo o e-mail.
+
 ### 2.3 Prazo vencido entra como histórico
 
 Na importação, prazo anterior a hoje é aceito. O processo nasce encerrado: aparece só no filtro "incluir encerrados" e no histórico do projeto (D36). O wizard continua recusando prazo passado.

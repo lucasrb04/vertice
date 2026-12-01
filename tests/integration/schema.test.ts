@@ -70,6 +70,22 @@ describe("schema", () => {
     expect(opp).toMatchObject({ applyByContact: true, deadlineAt: null, externalUrl: null });
   });
 
+  it("aceita projeto sem e-mail de contato (importado, D69)", async () => {
+    const { inst } = await setup("d");
+    const [proj] = await db
+      .insert(projects)
+      .values({
+        institutionId: inst.id,
+        slug: "sem-email",
+        name: "Sem e-mail",
+        shortDescription: "d",
+        category: "LAB_GROUP",
+        contactEmail: null,
+      })
+      .returning();
+    expect(proj.contactEmail).toBeNull();
+  });
+
   it("aceita processo só com link do edital", async () => {
     const { inst, proj } = await setup("b");
     const [opp] = await db
