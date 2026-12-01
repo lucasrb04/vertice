@@ -542,9 +542,16 @@ describe("abas de situação", () => {
 
   it("contagens das abas ignoram a aba escolhida e respeitam os filtros", async () => {
     await scenario();
-    expect((await search({ situacao: "em-breve" }, now)).situationCounts).toEqual({ all: 4, closing: 2, soon: 1 });
-    expect((await search({ scholarship: "PAID" }, now)).situationCounts).toEqual({ all: 2, closing: 1, soon: 0 });
-    expect((await search({ encerrados: "1" }, now)).situationCounts).toEqual({ all: 5, closing: 2, soon: 1 });
+    const all = { open: 4, closing: 2, soon: 1, closed: 1, closedProjects: 1 };
+    expect((await search({ situacao: "em-breve" }, now)).situationCounts).toEqual(all);
+    expect((await search({ situacao: "todos" }, now)).situationCounts).toEqual(all);
+    expect((await search({ scholarship: "PAID" }, now)).situationCounts).toEqual({
+      open: 2,
+      closing: 1,
+      soon: 0,
+      closed: 0,
+      closedProjects: 0,
+    });
   });
 
   it("contagem por categoria ignora a categoria marcada e respeita aba e busca", async () => {
@@ -582,6 +589,78 @@ describe("detalhes", () => {
     expect(await getPublicOpportunity(inst, "nao-existe")).toBeNull();
     const foreign = await mkForeignInstitution();
     expect(await getPublicOpportunity(foreign.id, "aberta")).toBeNull();
+  });
+
+  it("todos (D70): abertos antes; em mais recentes, encerrados do encerramento mais recente ao mais antigo", async () => {
+    const p = await mkProject();
+    const created = new Date(Date.now() - 2 * D);
+    await mkOpportunity(p.id, {
+      title: "Venceu há 10 dias",
+      deadlineAt: new Date(Date.now() - 10 * D),
+      createdAt: created,
+    });
+    await mkOpportunity(p.id, { title: "Venceu ontem", deadlineAt: new Date(Date.now() - D), createdAt: created });
+    await mkOpportunity(p.id, {
+      title: "Fechado há 3 dias",
+      status: "CLOSED",
+      closedAt: new Date(Date.now() - 3 * D),
+      createdAt: created,
+    });
+    await mkOpportunity(p.id, { title: "Aberto antigo", createdAt: new Date(Date.now() - 30 * D) });
+    expect(await titles({ situacao: "todos" })).toEqual([
+      "Aberto antigo",
+      "Venceu ontem",
+      "Fechado há 3 dias",
+      "Venceu há 10 dias",
+    ]);
+    expect(await titles({})).toEqual(["Aberto antigo"]);
+  });
+
+  it("todos (D70): arquivado com prazo futuro não conta como encerrado agora; vai para o fim e do convite", async () => {
+    const p = await mkProject({ name: "Ativo" });
+    const arch = await mkProject({ status: "ARCHIVED", name: "Arquivado" });
+    const created = new Date(Date.now() - 2 * D);
+    await mkOpportunity(arch.id, {
+      title: "Do arquivado",
+      deadlineAt: new Date(Date.now() + 20 * D),
+      createdAt: created,
+    });
+    await mkOpportunity(p.id, { title: "Venceu ontem", deadlineAt: new Date(Date.now() - D), createdAt: created });
+    expect(await titles({ situacao: "todos" })).toEqual(["Venceu ontem", "Do arquivado"]);
+    expect(await titles({ situacao: "todos", sort: "deadline" })).toEqual(["Venceu ontem", "Do arquivado"]);
+    expect((await search({})).closedPreview.map((x) => x.name)).toEqual(["Ativo", "Arquivado"]);
+  });
+
+  it("todos por prazo (D70): encerrado sem prazo (comunicado antigo) pelo dia em que encerrou", async () => {
+    const p = await mkProject();
+    await mkOpportunity(p.id, {
+      title: "Comunicado antigo",
+      deadlineAt: null,
+      status: "CLOSED",
+      closedAt: new Date(Date.now() - 5 * D),
+    });
+    await mkOpportunity(p.id, { title: "Venceu ontem", deadlineAt: new Date(Date.now() - D) });
+    await mkOpportunity(p.id, { title: "Aberto", deadlineAt: new Date(Date.now() + 3 * D) });
+    expect(await titles({ situacao: "todos", sort: "deadline" })).toEqual([
+      "Aberto",
+      "Venceu ontem",
+      "Comunicado antigo",
+    ]);
+  });
+
+  it("closedPreview (D70): até 4 projetos com encerrados, do encerramento mais recente; vazio em todos", async () => {
+    const names = ["A", "B", "C", "D", "E"];
+    for (const [i, name] of names.entries()) {
+      const p = await mkProject({ name: `Projeto ${name}`, category: "PET" });
+      await mkOpportunity(p.id, { deadlineAt: new Date(Date.now() - (i + 1) * D) });
+      await mkOpportunity(p.id, { deadlineAt: new Date(Date.now() - (i + 10) * D) });
+    }
+    const r = await search({});
+    expect(r.closedPreview.map((x) => x.name)).toEqual(["Projeto A", "Projeto B", "Projeto C", "Projeto D"]);
+    expect(r.closedPreview[0]!.category).toBe("PET");
+    expect(r.situationCounts).toMatchObject({ open: 0, closed: 10, closedProjects: 5 });
+    expect((await search({ situacao: "todos" })).closedPreview).toEqual([]);
+    expect((await search({ q: "zzzzzz" })).closedPreview).toEqual([]);
   });
 
   it("getPublicProject: separa abertos e encerrados; oculta suspenso e em revisão", async () => {

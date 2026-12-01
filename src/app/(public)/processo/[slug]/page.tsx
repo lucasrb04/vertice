@@ -305,8 +305,23 @@ export default async function ProcessoPage({ params }: Props) {
                   </>
                 )}
               </p>
+              {/* D70: o processo é a formalização; muitos projetos recebem voluntários a qualquer momento. */}
+              <p className="leading-relaxed">
+                Muitos projetos aceitam voluntários fora do período de seleção. Pergunte à equipe sobre novas vagas.
+              </p>
+              {contact ? (
+                <a href={`mailto:${contact}`} className={cn(sideLink, "[overflow-wrap:anywhere]")}>
+                  {contact}
+                </a>
+              ) : (
+                project.contactEmail && (
+                  <Link href={`/entrar?next=${encodeURIComponent(`/processo/${slug}`)}`} className={sideLink}>
+                    Entre com sua conta UNIFEI para ver o contato
+                  </Link>
+                )
+              )}
               <Link href={`/projeto/${project.slug}`} className={sideLink}>
-                Ver outros processos do projeto
+                Ver o projeto e outros processos
               </Link>
               {myApplicationId && (
                 <Link href="/minhas-candidaturas" className={sideLink}>

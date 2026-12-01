@@ -203,6 +203,25 @@ describe("vitrine com compatibilidade", () => {
     expect(r.items[3].match).toBeNull();
   });
 
+  it("sort=match em todos (D70): encerrados do encerramento mais recente, não pela data de cadastro", async () => {
+    const { project, ros } = await setup();
+    const created = new Date(Date.now() - 30 * DAY);
+    for (const days of [9, 2, 5, 1]) {
+      await mkOpportunity(project.id, {
+        title: `Venceu há ${days} dias`,
+        deadlineAt: new Date(Date.now() - days * DAY),
+        createdAt: created,
+      });
+    }
+    const r = await list({ sort: "match", situacao: "todos" }, learner(ros));
+    expect(r.items.slice(3).map((i) => i.title)).toEqual([
+      "Venceu há 1 dias",
+      "Venceu há 2 dias",
+      "Venceu há 5 dias",
+      "Venceu há 9 dias",
+    ]);
+  });
+
   it("pagina depois de ordenar: página 2 continua a 1, sem repetir", async () => {
     const project = await mkProject();
     const ros = await mkTag("ROS");

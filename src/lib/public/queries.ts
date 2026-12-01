@@ -193,7 +193,8 @@ function filtersSql(
   search: ReturnType<typeof searchSql> | null,
 ): SQL {
   const conds: SQL[] = [eq(opportunities.institutionId, institutionId), publicOpportunitySql()];
-  if (!p.includeClosed) conds.push(openOpportunitySql(now));
+  // "Explorar todos" (D70) traz também os encerrados; as outras abas, só os abertos (D36).
+  if (p.situation !== "todos") conds.push(openOpportunitySql(now));
   if (search) conds.push(search.where);
   if (p.categories.length) conds.push(inArray(projects.category, p.categories));
   if (p.situation === "encerrando") conds.push(closingSql(now));
@@ -330,15 +331,19 @@ async function fetchCards(opts: {
 
 // ---------- contagens das abas e das categorias ----------
 
-export type SituationCounts = { all: number; closing: number; soon: number };
+/** `closed`/`closedProjects`: encerrados e projetos com encerrado, para "Explorar todos" e o convite (D70). */
+export type SituationCounts = { open: number; closing: number; soon: number; closed: number; closedProjects: number };
 
-/** Uma consulta para as três abas; `where` já vem sem a aba escolhida. */
+/** Uma consulta para as abas; `where` vem com abertos e encerrados e sem a aba escolhida. */
 async function countSituations(where: SQL, now: Date, searching: boolean): Promise<SituationCounts> {
+  const open = openOpportunitySql(now);
   const q = db
     .select({
-      all: sql<number>`count(*)`.mapWith(Number),
+      open: sql<number>`count(*) filter (where ${open})`.mapWith(Number),
       closing: sql<number>`count(*) filter (where ${closingSql(now)})`.mapWith(Number),
       soon: sql<number>`count(*) filter (where ${soonSql(now)})`.mapWith(Number),
+      closed: sql<number>`count(*) filter (where not (${open}))`.mapWith(Number),
+      closedProjects: sql<number>`count(distinct ${projects.id}) filter (where not (${open}))`.mapWith(Number),
     })
     .from(opportunities)
     .innerJoin(projects, eq(projects.id, opportunities.projectId))
@@ -347,7 +352,36 @@ async function countSituations(where: SQL, now: Date, searching: boolean): Promi
   const [row] = await (searching
     ? q.leftJoin(searchDocuments, eq(searchDocuments.opportunityId, opportunities.id))
     : q);
-  return row ?? { all: 0, closing: 0, soon: 0 };
+  return row ?? { open: 0, closing: 0, soon: 0, closed: 0, closedProjects: 0 };
+}
+
+/**
+ * Quando o encerrado encerrou, como `closedOnDate`: o fechamento ou o prazo vencido. Nulo para o que só saiu da lista
+ * porque o projeto foi arquivado com prazo futuro (ou sem prazo): esses vão para o fim, com `nulls last`.
+ */
+function closedKey(now: Date): SQL {
+  return sql`coalesce(${opportunities.closedAt}, case when ${opportunities.deadlineAt} <= ${now.toISOString()}::timestamptz then ${opportunities.deadlineAt} end)`;
+}
+
+/** Encerrados do encerramento mais recente; abertos empatam (a ordem deles vem do que segue). */
+function closedFirstRecent(now: Date): SQL {
+  return sql`case when ${openOpportunitySql(now)} then null else ${closedKey(now)} end desc nulls last`;
+}
+
+export type ClosedPreviewProject = { id: string; name: string; acronym: string | null; category: ProjectCategory };
+
+/** Até 4 projetos com encerrado que combina com a busca, do encerramento mais recente: os quadrados do convite. */
+async function closedPreview(where: SQL, now: Date, searching: boolean): Promise<ClosedPreviewProject[]> {
+  const q = db
+    .select({ id: projects.id, name: projects.name, acronym: projects.acronym, category: projects.category })
+    .from(opportunities)
+    .innerJoin(projects, eq(projects.id, opportunities.projectId))
+    .where(and(where, sql`not (${openOpportunitySql(now)})`))
+    .groupBy(projects.id)
+    .orderBy(sql`max(${closedKey(now)}) desc nulls last`, asc(projects.id))
+    .limit(4)
+    .$dynamic();
+  return searching ? q.leftJoin(searchDocuments, eq(searchDocuments.opportunityId, opportunities.id)) : q;
 }
 
 /** Quantos processos cada categoria teria; `where` já vem sem o filtro de categoria. */
@@ -415,6 +449,7 @@ export async function searchOpportunities(
   correction: { original: string; corrected: string } | null;
   situationCounts: SituationCounts;
   categoryCounts: Record<ProjectCategory, number>;
+  closedPreview: ClosedPreviewProject[];
 }> {
   const plan = await planSearch(institutionId, params.q, { exact: params.exact });
   const search = plan ? searchSql(plan) : null;
@@ -448,7 +483,7 @@ export async function searchOpportunities(
         // Abertos pelo prazo (contínuos, sem prazo, no fim deles); depois os encerrados.
         openRank,
         sql`case when ${openOpportunitySql(now)} then ${opportunities.deadlineAt} end asc nulls last`,
-        desc(opportunities.deadlineAt),
+        closedFirstRecent(now),
         asc(opportunities.id),
       ];
       break;
@@ -459,12 +494,23 @@ export async function searchOpportunities(
       order = [...search!.order, ...recent];
       break;
     default:
-      order = recent;
+      // Em "Explorar todos", os encerrados (depois dos abertos) vão do que encerrou há menos tempo ao mais antigo:
+      // a data de cadastro é a mesma em todos os importados.
+      order = [closedFirstRecent(now), ...recent];
   }
 
   let items: PublicCard[] = [];
   if (total && sort === "match") {
-    const pageIds = await matchPageIds({ where, searching: !!search, openRank, recent, page, now, student: student! });
+    // Encerrados (só em "Explorar todos") empatam no score: vão do encerramento mais recente (D70).
+    const pageIds = await matchPageIds({
+      where,
+      searching: !!search,
+      openRank,
+      recent: [closedFirstRecent(now), ...recent],
+      page,
+      now,
+      student: student!,
+    });
     const cards = await fetchCards({
       where: and(where, inArray(opportunities.id, pageIds))!,
       orderBy: [asc(opportunities.id)],
@@ -486,11 +532,14 @@ export async function searchOpportunities(
     });
   }
   const correction = plan?.corrected && total > 0 ? { original: plan.original, corrected: plan.corrected } : null;
+  const everything = filtersSql(institutionId, { ...params, situation: "todos" }, now, search);
   const [situationCounts, categoryCounts] = await Promise.all([
-    countSituations(filtersSql(institutionId, { ...params, situation: "" }, now, search), now, !!search),
+    countSituations(everything, now, !!search),
     countCategories(filtersSql(institutionId, { ...params, categories: [] }, now, search), !!search),
   ]);
-  return { items, total, page, pageCount, correction, situationCounts, categoryCounts };
+  const preview =
+    params.situation !== "todos" && situationCounts.closed > 0 ? await closedPreview(everything, now, !!search) : [];
+  return { items, total, page, pageCount, correction, situationCounts, categoryCounts, closedPreview: preview };
 }
 
 // ---------- detalhes ----------

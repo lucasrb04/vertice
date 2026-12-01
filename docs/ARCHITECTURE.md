@@ -718,8 +718,8 @@ A lista em `/` (`searchOpportunities` em `src/lib/public/queries.ts`; parâmetro
   * `scholarship`: `PAID` | `VOLUNTARY` (`BOTH` entra nos dois)
   * `course`: Código do curso da UNIFEI (`CCO`, `ECO`, `EME`, etc.); processo sem cursos definidos sempre entra
   * `tags`: Lista de slugs de tags (`?tags=python,solidworks`), com semântica AND
-  * `encerrados=1`: inclui encerrados, sempre depois dos abertos
-  * `situacao`: aba da lista (D51). `encerrando` = aberto, já recebendo inscrições e prazo até 23:59 do 7º dia (Brasília); `em-breve` = `applicationsOpenOn` depois de hoje. Contagens das abas (ignoram a aba) e por categoria (ignoram a categoria) saem com os mesmos filtros e busca, em `situationCounts` e `categoryCounts`.
+  * `encerrados=1`: link antigo; vale `situacao=todos` (D70)
+  * `situacao`: aba da lista (D51). `encerrando` = aberto, já recebendo inscrições e prazo até 23:59 do 7º dia (Brasília); `em-breve` = `applicationsOpenOn` depois de hoje; `todos` = abertos e encerrados, abertos antes e, em `recent`, encerrados pelo encerramento mais recente (D70). Contagens das abas (ignoram a aba: `open`, `closing`, `soon`, `closed` e `closedProjects`) e por categoria (ignoram a categoria) saem com os mesmos filtros e busca, em `situationCounts` e `categoryCounts`; fora de `todos`, `closedPreview` traz até 4 projetos com encerrado para o convite.
   * `sort`: `relevance` (padrão com `q`), `recent` (padrão sem `q`), `deadline` (encerrando em breve) ou `popular` (`viewsCount + externalClicksCount`, D38).
   * `page`: 12 itens por página; fora do intervalo cai na página válida mais próxima.
 * A consulta exibe apenas processos abertos de projetos `ACTIVE` (`openOpportunitySql`). Público (`publicOpportunitySql`) é `status <> 'UNDER_REVIEW'` em projeto `ACTIVE` ou `ARCHIVED`; fora disso, as páginas `/processo/[slug]` e `/projeto/[slug]` respondem 404.

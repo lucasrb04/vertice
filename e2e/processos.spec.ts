@@ -47,16 +47,53 @@ test("filtro de categoria muda a URL e os resultados; combinar e recarregar mant
   await expect(page.getByRole("radio", { name: /Voluntári/ })).toBeChecked();
 });
 
-test("incluir encerrados mostra o encerrado depois dos abertos", async ({ page }) => {
+test("explorar todos (D70): o convite no fim dos abertos leva aos encerrados, depois dos abertos", async ({ page }) => {
   await insertProcess({ title: "Encerrado antigo", deadlineAt: daysFromNow(-5), createdAt: daysFromNow(-1) });
   await insertProcess({ title: "Aberto antigo", createdAt: daysFromNow(-10) });
   await page.goto("/");
   await hydrated(page);
   expect(await titles(page)).toEqual(["Aberto antigo"]);
-  await page.getByRole("checkbox", { name: "Incluir encerrados" }).check();
-  await expect(page).toHaveURL(/encerrados=1/);
-  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByRole("checkbox", { name: "Incluir encerrados" })).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "Situação das inscrições" });
+  await expect(tabs.getByRole("link", { name: "Explorar todos 2" })).toBeVisible();
+
+  const invite = page.getByRole("region", { name: "Não encontrou o que procurava?" });
+  await expect(invite).toContainText("1 projeto já abriu processo por aqui");
+  await invite.getByRole("link", { name: "Explorar todos os processos" }).click();
+  await expect(page).toHaveURL(/situacao=todos/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 processos, abertos e anteriores");
   expect(await titles(page)).toEqual(["Aberto antigo", "Encerrado antigo"]);
+  await expect(tabs.getByRole("link", { name: "Explorar todos 2" })).toHaveAttribute("aria-current", "page");
+  await expect(cards(page).nth(1)).toContainText("Pergunte ao projeto sobre novas vagas");
+  await expect(cards(page).nth(0)).not.toContainText("Pergunte ao projeto sobre novas vagas");
+  await expect(invite).toHaveCount(0);
+});
+
+test("explorar todos (D70): sem aberto com o filtro, o estado vazio convida aos anteriores; link antigo abre todos", async ({
+  page,
+}) => {
+  await insertProcess({ title: "Extensão encerrada", project: { category: "EXTENSION" }, deadlineAt: daysFromNow(-3) });
+  await insertProcess({ title: "Laboratório aberto" });
+  await page.goto("/?category=EXTENSION");
+  await expect(page.getByRole("heading", { name: "Nenhum processo com esses filtros" })).toBeVisible();
+  const invite = page.getByRole("region", { name: "Não encontrou o que procurava?" });
+  await expect(invite).toContainText("1 processo anterior combina com a sua busca");
+  await invite.getByRole("link", { name: "Explorar todos os processos" }).click();
+  await expect(page).toHaveURL(/category=EXTENSION.*situacao=todos/);
+  expect(await titles(page)).toEqual(["Extensão encerrada"]);
+
+  await page.goto("/?encerrados=1");
+  expect(await titles(page)).toEqual(["Laboratório aberto", "Extensão encerrada"]);
+});
+
+test("explorar todos (D70) sem nenhum encerrado: título e aviso não falam de anteriores", async ({ page }) => {
+  await insertProcess({ title: "Aberto um" });
+  await insertProcess({ title: "Aberto dois" });
+  await page.goto("/?situacao=todos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 processos encontrados");
+  await expect(page.getByText("Nos encerrados, abra o processo")).toHaveCount(0);
+  await page.goto("/?situacao=todos&q=zzzzzz");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("0 processos encontrados");
 });
 
 test("ordenação por prazo", async ({ page }) => {

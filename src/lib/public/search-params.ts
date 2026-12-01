@@ -6,8 +6,11 @@ import { PROJECT_CATEGORIES } from "@/lib/validation/project";
 export const VITRINE_SORTS = ["relevance", "recent", "deadline", "popular", "match"] as const;
 export type VitrineSort = (typeof VITRINE_SORTS)[number];
 
-/** Abas da lista: todos os abertos, os que encerram em 7 dias e os que ainda vão abrir inscrições. */
-export const VITRINE_SITUATIONS = ["", "encerrando", "em-breve"] as const;
+/**
+ * Abas da lista: todos os abertos, os que encerram em 7 dias, os que ainda vão abrir inscrições e "Explorar todos",
+ * com os encerrados depois dos abertos (D70).
+ */
+export const VITRINE_SITUATIONS = ["", "encerrando", "em-breve", "todos"] as const;
 export type VitrineSituation = (typeof VITRINE_SITUATIONS)[number];
 
 export type VitrineParams = {
@@ -16,7 +19,6 @@ export type VitrineParams = {
   scholarship: "PAID" | "VOLUNTARY" | null;
   course: string | null;
   tags: string[];
-  includeClosed: boolean;
   sort: VitrineSort;
   page: number;
   /** `corrigir=0`: busca sem corrigir nenhuma palavra. */
@@ -105,11 +107,11 @@ export function parseVitrineParams(raw: RawParams): VitrineParams {
     scholarship,
     course,
     tags,
-    includeClosed: first(raw.encerrados) === "1",
     sort,
     page,
     exact: first(raw.corrigir) === "0",
-    situation: situationSchema.parse(first(raw.situacao) ?? ""),
+    // `encerrados=1` era a caixinha "Incluir encerrados": o link antigo abre "Explorar todos" (D70).
+    situation: situationSchema.parse(first(raw.situacao) ?? (first(raw.encerrados) === "1" ? "todos" : "")),
   };
 }
 
@@ -124,7 +126,6 @@ export function vitrineHref(params: VitrineParams, overrides: Partial<VitrinePar
   if (p.scholarship) add("scholarship", p.scholarship);
   if (p.course) add("course", p.course);
   if (p.tags.length) parts.push(`tags=${p.tags.map(encodeURIComponent).join(",")}`);
-  if (p.includeClosed) add("encerrados", "1");
   if (p.sort !== defaultSort(p.q)) add("sort", p.sort);
   if (p.exact) add("corrigir", "0");
   if (p.situation) add("situacao", p.situation);

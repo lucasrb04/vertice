@@ -1,16 +1,36 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const box = "rounded-2xl bg-surface px-6 py-9 text-center shadow-card";
 const title = "text-[1.3rem] font-bold";
 const text = "mx-auto mt-1.5 mb-4 max-w-prose text-ink-2";
 
 /**
- * - `none`: não há nenhum processo aberto no sistema;
+ * - `none`: não há nenhum processo aberto no sistema (com `hasClosed`, o convite aos anteriores vem logo abaixo, D70);
  * - `tab`: a aba escolhida está vazia, mas há processos nas outras;
  * - `filtered`: nada combina com a busca e os filtros.
  */
-export function EmptyResults({ kind, allHref }: { kind: "none" | "tab" | "filtered"; allHref?: string }) {
+export function EmptyResults({
+  kind,
+  allHref,
+  hasClosed = false,
+}: {
+  kind: "none" | "tab" | "filtered";
+  allHref?: string;
+  hasClosed?: boolean;
+}) {
+  if (kind === "none" && hasClosed) {
+    return (
+      <div className={box}>
+        <h2 className={title}>Nenhum processo aberto agora</h2>
+        <p className={cn(text, "mb-0")}>
+          Quando um projeto abrir inscrições, ele aparece aqui. Enquanto isso, conheça abaixo os projetos que já abriram
+          processo.
+        </p>
+      </div>
+    );
+  }
   if (kind === "none") {
     return (
       <div className={box}>
