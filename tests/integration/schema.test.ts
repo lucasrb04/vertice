@@ -53,6 +53,23 @@ describe("schema", () => {
     expect(err?.cause?.constraint).toBe("opportunities_has_channel");
   });
 
+  it("aceita processo só com inscrição pelo contato e sem prazo (D69)", async () => {
+    const { inst, proj } = await setup("c");
+    const [opp] = await db
+      .insert(opportunities)
+      .values({
+        institutionId: inst.id,
+        projectId: proj.id,
+        slug: "v",
+        title: "V",
+        description: "d",
+        applyByContact: true,
+        deadlineAt: null,
+      })
+      .returning();
+    expect(opp).toMatchObject({ applyByContact: true, deadlineAt: null, externalUrl: null });
+  });
+
   it("aceita processo só com link do edital", async () => {
     const { inst, proj } = await setup("b");
     const [opp] = await db
