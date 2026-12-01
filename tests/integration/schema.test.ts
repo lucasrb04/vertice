@@ -71,6 +71,12 @@ describe("schema", () => {
     expect(opp.id).toBeTruthy();
   });
 
+  it("projeto criado fora da importação tem os marcadores de importado nulos (D68)", async () => {
+    const { proj } = await setup("imp");
+    const rows = await db.execute(sql`select imported_at, imported_by_user_id from projects where id = ${proj.id}`);
+    expect(rows.rows[0]).toEqual({ imported_at: null, imported_by_user_id: null });
+  });
+
   it("gera ids uuid", async () => {
     const [inst] = await db.insert(institutions).values({ slug: "u", name: "U", shortName: "U" }).returning();
     expect(inst.id).toMatch(/^[0-9a-f-]{36}$/);

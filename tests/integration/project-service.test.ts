@@ -8,6 +8,7 @@ import { DomainError, RateLimitError, ValidationError } from "@/lib/domain-error
 import {
   archiveProject,
   createProjectWithOpportunity,
+  insertProjectWithFreeSlug,
   PROJECT_NOT_ACTIVE,
   PROJECT_RATE_LIMIT,
   updateProject,
@@ -15,6 +16,7 @@ import {
 import { tagCreationLimiter } from "@/lib/security/rate-limit";
 import { slugify } from "@/lib/slug";
 import { deadlineFromDay } from "@/lib/time";
+import { projectInputSchema } from "@/lib/validation/project";
 import { resetDb } from "../helpers/db";
 import { addMember, mkForeignInstitution, mkProject, mkUser } from "../helpers/fixtures";
 import { validOpportunityInput, validProjectInput } from "../helpers/inputs";
@@ -105,6 +107,26 @@ describe("createProjectWithOpportunity", () => {
       await addMember(p.id, user.id, "ADMIN");
     }
     await expect(createProjectWithOpportunity(user, wizard())).resolves.toBeTruthy();
+  });
+});
+
+describe("insertProjectWithFreeSlug (importação, D68)", () => {
+  it("grava os marcadores de importado, sem membro, com o próximo slug livre", async () => {
+    const admin = await mkUser("admin-imp@unifei.edu.br");
+    const existing = await mkProject({ name: "Equipe Baja" });
+    await db.update(projects).set({ slug: "equipe-baja" }).where(eq(projects.id, existing.id));
+    const importedAt = new Date("2026-12-01T12:00:00Z");
+    const { id, slug } = await db.transaction((tx) =>
+      insertProjectWithFreeSlug(tx, admin.institutionId, {
+        ...projectInputSchema.parse(validProjectInput({ name: "Equipe Baja" })),
+        importedAt,
+        importedByUserId: admin.id,
+      }),
+    );
+    expect(slug).toBe("equipe-baja-2");
+    const [row] = await db.select().from(projects).where(eq(projects.id, id));
+    expect(row).toMatchObject({ slug, importedAt, importedByUserId: admin.id, name: "Equipe Baja" });
+    expect(await db.select().from(projectMembers).where(eq(projectMembers.projectId, id))).toHaveLength(0);
   });
 });
 

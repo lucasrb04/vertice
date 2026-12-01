@@ -38,10 +38,11 @@ export async function searchTags(
 /**
  * Resolve refs de tag para ids da instituição, na mesma ordem de `refs`: id existente (precisa ser da
  * instituição), slug de tag existente, alias ou tag nova (`TOPIC`, não verificada, com limite por hora).
+ * A importação do admin (D68) dispensa o limite com `skipTagRateLimit`: o arquivo já tem teto de linhas.
  */
 export async function resolveTagRefs(
   tx: Tx,
-  ctx: { institutionId: string; userId: string },
+  ctx: { institutionId: string; userId: string; skipTagRateLimit?: boolean },
   refs: TagRef[],
 ): Promise<string[]> {
   const { institutionId, userId } = ctx;
@@ -89,7 +90,9 @@ export async function resolveTagRefs(
 
     const toCreate = slugs.filter((s) => !slugToId.has(s));
     if (toCreate.length > 0) {
-      if (!tagCreationLimiter.consume(userId, toCreate.length)) throw new RateLimitError(TAG_RATE_LIMIT);
+      if (!ctx.skipTagRateLimit && !tagCreationLimiter.consume(userId, toCreate.length)) {
+        throw new RateLimitError(TAG_RATE_LIMIT);
+      }
       for (const slug of toCreate) {
         const name = nameBySlug.get(slug)!;
         const [created] = await tx
@@ -124,7 +127,7 @@ export async function resolveTagRefs(
 
 export async function syncOpportunityTags(
   tx: Tx,
-  ctx: { institutionId: string; userId: string; opportunityId: string },
+  ctx: { institutionId: string; userId: string; opportunityId: string; skipTagRateLimit?: boolean },
   groups: TagGroups,
 ): Promise<void> {
   const { opportunityId } = ctx;

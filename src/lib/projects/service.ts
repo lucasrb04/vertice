@@ -76,7 +76,7 @@ export async function assertCoursesBelongToInstitution(
 
 export async function insertOpportunity(
   tx: Tx,
-  ctx: { user: AuthUser; projectId: string },
+  ctx: { user: AuthUser; projectId: string; skipTagRateLimit?: boolean },
   input: OpportunityInput,
 ): Promise<string> {
   const { user, projectId } = ctx;
@@ -97,9 +97,46 @@ export async function insertOpportunity(
     })
     .returning({ id: opportunities.id });
 
-  await syncOpportunityTags(tx, { institutionId: user.institutionId, userId: user.id, opportunityId: row.id }, tags);
+  await syncOpportunityTags(
+    tx,
+    {
+      institutionId: user.institutionId,
+      userId: user.id,
+      opportunityId: row.id,
+      skipTagRateLimit: ctx.skipTagRateLimit,
+    },
+    tags,
+  );
   await refreshSearchDocument(tx, row.id);
   return row.id;
+}
+
+/**
+ * Insere o projeto no próximo slug livre (base, base-2…), com uma nova tentativa se outra transação tomar o slug
+ * no meio. Não cria membro: o wizard adiciona o OWNER; a importação (D68) deixa o projeto sem dono.
+ */
+export async function insertProjectWithFreeSlug(
+  tx: Tx,
+  institutionId: string,
+  values: ProjectInput & { importedAt?: Date; importedByUserId?: string },
+): Promise<{ id: string; slug: string }> {
+  const base = projectSlugBase(values.name);
+  let slug = await nextFreeProjectSlug(tx, institutionId, base);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      // Savepoint: uma violação de unicidade não pode abortar a transação inteira.
+      const [row] = await tx.transaction((sp) =>
+        sp
+          .insert(projects)
+          .values({ ...values, institutionId, slug })
+          .returning({ id: projects.id }),
+      );
+      return { id: row.id, slug };
+    } catch (err) {
+      if (attempt === 1 || !isUniqueViolation(err)) throw err;
+      slug = await nextFreeProjectSlug(tx, institutionId, base, suffixOf(slug, base) + 1);
+    }
+  }
 }
 
 export async function createProjectWithOpportunity(
@@ -129,26 +166,7 @@ export async function createProjectWithOpportunity(
       );
     if (count >= MAX_PROJECTS_PER_DAY) throw new RateLimitError(PROJECT_RATE_LIMIT);
 
-    const base = projectSlugBase(projectInput.name);
-    let slug = await nextFreeProjectSlug(tx, user.institutionId, base);
-    let projectId: string | undefined;
-    for (let attempt = 0; attempt < 2 && !projectId; attempt++) {
-      try {
-        // Savepoint: uma violação de unicidade não pode abortar a transação inteira.
-        const [row] = await tx.transaction((sp) =>
-          sp
-            .insert(projects)
-            .values({ ...projectInput, institutionId: user.institutionId, slug })
-            .returning({ id: projects.id }),
-        );
-        projectId = row.id;
-      } catch (err) {
-        if (attempt === 1 || !isUniqueViolation(err)) throw err;
-        slug = await nextFreeProjectSlug(tx, user.institutionId, base, suffixOf(slug, base) + 1);
-      }
-    }
-    if (!projectId) throw new Error("PROJECT_INSERT_FAILED");
-
+    const { id: projectId } = await insertProjectWithFreeSlug(tx, user.institutionId, projectInput);
     await tx.insert(projectMembers).values({ projectId, userId: user.id, role: "OWNER" });
     const opportunityId = await insertOpportunity(tx, { user, projectId }, opportunity);
     return { projectId, opportunityId };

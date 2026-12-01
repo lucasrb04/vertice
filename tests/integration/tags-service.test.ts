@@ -129,6 +129,19 @@ describe("tags service", () => {
     await expect(sync({ THEME: [{ name: "Nova extra" }] })).rejects.toBeInstanceOf(RateLimitError);
   });
 
+  it("com skipTagRateLimit, cria tag nova mesmo com o limite por hora esgotado (importação, D68)", async () => {
+    const { inst, user, opp } = await setup();
+    tagCreationLimiter.consume(user.id, 30);
+    const ctx = { institutionId: inst.id, userId: user.id, opportunityId: opp.id };
+    await expect(
+      db.transaction((tx) => syncOpportunityTags(tx, ctx, { ...empty, THEME: [{ name: "Nova sem limite" }] })),
+    ).rejects.toBeInstanceOf(RateLimitError);
+    await db.transaction((tx) =>
+      syncOpportunityTags(tx, { ...ctx, skipTagRateLimit: true }, { ...empty, THEME: [{ name: "Nova sem limite" }] }),
+    );
+    expect(await bySlug("nova-sem-limite")).toBeTruthy();
+  });
+
   it("searchTags encontra por nome e por slug sem acento", async () => {
     const { inst } = await setup();
     const found = await searchTags(inst.id, "inteligencia");
