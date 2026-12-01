@@ -88,6 +88,15 @@ describe("POST /api/admin/importar", () => {
     expect(await db.select().from(opportunities)).toHaveLength(1);
   });
 
+  it("um \uFFFD legítimo no texto (UTF-8 válido) não recusa o arquivo", async () => {
+    const csv = buildTemplateCsv()
+      .replace("11/03/2027", "31/12/2099")
+      .replace("Processo seletivo", "Processo � seletivo");
+    const body = await (await POST(request({ modo: "previa", file: new File([csv], "vagas.csv") }))).json();
+    expect(body.ok).toBe(true);
+    expect(body.report.summary.ready).toBe(1);
+  });
+
   it("bytes que não são UTF-8 viram o erro de encoding", async () => {
     const latin1 = new File([new Uint8Array([0x70, 0x72, 0x6f, 0x6a, 0xe7, 0x0a])], "latin1.csv");
     const body = await (await POST(request({ modo: "previa", file: latin1 }))).json();

@@ -494,14 +494,18 @@ export async function searchOpportunities(
 
 export type TagRef = { slug: string; name: string };
 
-/** Projeto sem nenhum membro = importado pelo admin e ainda sem responsável no Vértice (D68). */
-async function projectHasMembers(projectId: string): Promise<boolean> {
+/**
+ * Importado pelo admin e ainda sem nenhum membro (D68): a vitrine avisa que veio de comunicado da UNIFEI. Projeto do
+ * wizard que perdeu os membros (usuário apagado) não é "comunicado", por isso a marca de importado também conta.
+ */
+async function isUnclaimed(projectId: string, importedAt: Date | null): Promise<boolean> {
+  if (!importedAt) return false;
   const [row] = await db
     .select({ id: projectMembers.id })
     .from(projectMembers)
     .where(eq(projectMembers.projectId, projectId))
     .limit(1);
-  return row !== undefined;
+  return row === undefined;
 }
 
 export async function getPublicOpportunity(institutionId: string, slug: string, now: Date = new Date()) {
@@ -538,6 +542,7 @@ export async function getPublicOpportunity(institutionId: string, slug: string, 
         updatedAt: opportunities.updatedAt,
       },
       projectId: projects.id,
+      projectImportedAt: projects.importedAt,
       project: {
         slug: projects.slug,
         name: projects.name,
@@ -559,7 +564,7 @@ export async function getPublicOpportunity(institutionId: string, slug: string, 
   if (!row) return null;
 
   const { opportunity } = row;
-  const project = { ...row.project, hasOwner: await projectHasMembers(row.projectId) };
+  const project = { ...row.project, unclaimed: await isUnclaimed(row.projectId, row.projectImportedAt) };
   const courseRows = opportunity.targetCourseIds.length
     ? await db
         .select({ code: courses.code, name: courses.name })
@@ -603,6 +608,7 @@ export async function getPublicProject(institutionId: string, slug: string, now:
       contactEmail: projects.contactEmail,
       verified: projects.hasInstitutionalBadge,
       status: projects.status,
+      importedAt: projects.importedAt,
     })
     .from(projects)
     .where(
@@ -629,8 +635,13 @@ export async function getPublicProject(institutionId: string, slug: string, now:
     .filter((c) => !c.isOpen)
     .sort((a, b) => (b.closedOn?.getTime() ?? 0) - (a.closedOn?.getTime() ?? 0));
   // O id fica fora de `project`, que vai para a página; só o botão "Denunciar" o usa.
-  const { id: projectId, ...publicProject } = project;
-  return { project: { ...publicProject, hasOwner: await projectHasMembers(projectId) }, projectId, open, closed };
+  const { id: projectId, importedAt, ...publicProject } = project;
+  return {
+    project: { ...publicProject, unclaimed: await isUnclaimed(projectId, importedAt) },
+    projectId,
+    open,
+    closed,
+  };
 }
 
 // ---------- filtros ----------

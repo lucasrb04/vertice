@@ -99,7 +99,7 @@ export default async function ProjetoPage({ params }: Props) {
             </p>
           </div>
           <p className="max-w-[70ch] text-[1.02rem] [overflow-wrap:anywhere] text-ink-2">{project.shortDescription}</p>
-          {!project.hasOwner && <UnclaimedNotice />}
+          {project.unclaimed && <UnclaimedNotice />}
           {details.length > 0 && (
             <dl className="flex flex-wrap gap-x-6 gap-y-1">
               {details.map(([label, value]) => (

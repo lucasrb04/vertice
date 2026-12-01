@@ -3,6 +3,7 @@ import { getEnv } from "@/env";
 import { NotFoundError, UnauthorizedError } from "@/lib/auth/errors";
 import { type AuthUser, requireSystemAdmin } from "@/lib/auth/guards";
 import { IMPORT_MAX_BYTES } from "@/lib/import/columns";
+import { NOT_UTF8 } from "@/lib/import/read-file";
 import { previewImport, publishImport } from "@/lib/import/service";
 import { getRequestIp } from "@/lib/security/request-ip";
 
@@ -45,8 +46,13 @@ export async function POST(request: Request): Promise<Response> {
   const { modo, arquivo } = parsed.data;
   if (arquivo.size > IMPORT_MAX_BYTES) return json(413, { ok: false, message: "O arquivo passa de 1 MB." });
 
-  // Decodificação tolerante: bytes inválidos viram U+FFFD, que a leitura do arquivo traduz em "salve como UTF-8".
-  const text = new TextDecoder("utf-8").decode(await arquivo.arrayBuffer());
+  // Decodificação estrita: Windows-1252 (o padrão do Excel em pt-BR) falha aqui, e um "�" que já veio no texto passa.
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(await arquivo.arrayBuffer());
+  } catch {
+    return json(200, { ok: false, message: NOT_UTF8 });
+  }
   const file = { name: arquivo.name.slice(0, 200), text, bytes: arquivo.size };
   const opts = { ipAddress: getRequestIp(request.headers) };
   return json(200, modo === "previa" ? await previewImport(admin, file, opts) : await publishImport(admin, file, opts));

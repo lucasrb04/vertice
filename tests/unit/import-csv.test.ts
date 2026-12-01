@@ -95,11 +95,9 @@ describe("readImportFile", () => {
     });
   });
 
-  it("texto que não é UTF-8 pede CSV UTF-8", () => {
-    expect(read("projeto_nome,processo_titulo,processo_prazo\nForma�o,T,D")).toEqual({
-      ok: false,
-      message: "Salve o arquivo como CSV UTF-8.",
-    });
+  it("\uFFFD no conteúdo é texto como outro qualquer (o encoding é conferido na decodificação)", () => {
+    const result = read("projeto_nome,processo_titulo,processo_prazo\nForma\uFFFDo,T,D");
+    expect(result.ok && result.rows[0].values.projeto_nome).toBe("Forma\uFFFDo");
   });
 
   it("recusa arquivo acima de 1 MB", () => {

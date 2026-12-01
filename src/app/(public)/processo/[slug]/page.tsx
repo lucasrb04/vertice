@@ -194,7 +194,7 @@ export default async function ProcessoPage({ params }: Props) {
               )}{" "}
               <span className="whitespace-nowrap text-ink-2">· {CATEGORY_LABELS[project.category]}</span>
             </p>
-            {!project.hasOwner && <UnclaimedNotice className="mt-1" />}
+            {project.unclaimed && <UnclaimedNotice className="mt-1" />}
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="Resumo">
               {facts.map(({ icon: Icon, text, money }) => (
                 <li

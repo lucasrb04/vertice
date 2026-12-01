@@ -31,18 +31,22 @@ export function ImportForm({ templateCsv, instructions }: { templateCsv: string;
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const publishButton = useRef<HTMLButtonElement>(null);
+  // O arquivo escolhido agora: resposta de um envio anterior a uma troca de arquivo é descartada.
+  const currentFile = useRef<File | null>(null);
 
   async function send(modo: "previa" | "publicar") {
     if (!file) return;
+    const sent = file;
     setPending(true);
     setError(null);
     setStatus(modo === "previa" ? "Conferindo o arquivo…" : "Publicando…");
     try {
       const body = new FormData();
       body.set("modo", modo);
-      body.set("arquivo", file);
+      body.set("arquivo", sent);
       const res = await fetch("/api/admin/importar", { method: "POST", body });
       const data: Response | null = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
+      if (currentFile.current !== sent) return;
       if (res.status === 401) throw new Error("Sua sessão expirou. Entre de novo.");
       if (!data) throw new Error(UNEXPECTED);
       if (!data.ok) {
@@ -59,6 +63,7 @@ export function ImportForm({ templateCsv, instructions }: { templateCsv: string;
           : summaryText(data.report),
       );
     } catch (err) {
+      if (currentFile.current !== sent) return;
       setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : UNEXPECTED);
       setStatus("");
     } finally {
@@ -129,7 +134,8 @@ export function ImportForm({ templateCsv, instructions }: { templateCsv: string;
               className="block max-w-full text-sm text-ink file:mr-3 file:rounded-[10px] file:border file:border-line file:bg-surface file:px-3 file:py-2 file:font-semibold file:text-ink"
               onChange={(e) => {
                 // Trocar de arquivo descarta a prévia do anterior: publicar sempre envia o arquivo escolhido agora.
-                setFile(e.target.files?.[0] ?? null);
+                currentFile.current = e.target.files?.[0] ?? null;
+                setFile(currentFile.current);
                 setReport(null);
                 setPublished(null);
                 setError(null);

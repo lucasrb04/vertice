@@ -102,6 +102,28 @@ test("trocar de arquivo descarta a prévia anterior", async ({ page }) => {
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
+test("resposta da prévia do arquivo anterior é descartada se o arquivo muda no meio", async ({ page }) => {
+  await loginAs(page, "admin@unifei.edu.br", "Admin");
+  await page.goto("/admin/importar");
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/admin/importar", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const input = page.getByLabel("Planilha CSV");
+  await input.setInputFiles({ name: "a.csv", mimeType: "text/csv", buffer: importCsv([{}, {}, {}]) });
+  await page.getByRole("button", { name: "Conferir arquivo" }).click();
+  await input.setInputFiles({ name: "b.csv", mimeType: "text/csv", buffer: importCsv([{}]) });
+  const response = page.waitForResponse("**/api/admin/importar");
+  release();
+  await response;
+  await expect(page.getByRole("heading", { name: "Prévia" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Publicar/ })).toHaveCount(0);
+});
+
 test("arquivo com ponto e vírgula mostra o erro do arquivo", async ({ page }) => {
   await loginAs(page, "admin@unifei.edu.br", "Admin");
   await page.goto("/admin/importar");

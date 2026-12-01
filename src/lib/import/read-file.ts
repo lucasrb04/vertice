@@ -3,6 +3,8 @@ import { CsvError, parseCsvRecords } from "./csv";
 export const IMPORT_MAX_BYTES = 1_000_000;
 export const IMPORT_MAX_ROWS = 200;
 
+export const NOT_UTF8 = "Salve o arquivo como CSV UTF-8.";
+
 export type RawRow = { line: number; values: Record<string, string> };
 
 export type ReadFileResult = { ok: true; rows: RawRow[] } | { ok: false; message: string };
@@ -10,17 +12,15 @@ export type ReadFileResult = { ok: true; rows: RawRow[] } | { ok: false; message
 const fail = (message: string): ReadFileResult => ({ ok: false, message });
 
 /**
- * Lê o CSV da importação pelo cabeçalho. Problemas que tornam o arquivo todo ilegível (tamanho, encoding,
- * separador, cabeçalho, colunas desalinhadas) voltam como uma mensagem só; o conteúdo de cada linha é validado
- * depois, linha a linha.
+ * Lê o CSV da importação pelo cabeçalho, já decodificado (o encoding é conferido por quem decodifica, com
+ * `NOT_UTF8`). Problemas que tornam o arquivo todo ilegível (tamanho, separador, cabeçalho, colunas
+ * desalinhadas) voltam como uma mensagem só; o conteúdo de cada linha é validado depois, linha a linha.
  */
 export function readImportFile(
   text: string,
   opts: { bytes: number; knownColumns: readonly string[]; requiredColumns: readonly string[] },
 ): ReadFileResult {
   if (opts.bytes > IMPORT_MAX_BYTES) return fail("O arquivo passa de 1 MB.");
-  // O TextDecoder do navegador/servidor troca bytes inválidos por U+FFFD: sinal de Windows-1252 ou similar.
-  if (text.includes("�")) return fail("Salve o arquivo como CSV UTF-8.");
 
   let records: ReturnType<typeof parseCsvRecords>;
   try {
