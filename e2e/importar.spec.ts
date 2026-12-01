@@ -1,0 +1,104 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { brDay, clearOpportunities, closeTestDb, importCsv, insertProcess, loginAs } from "./helpers";
+
+test.beforeEach(clearOpportunities);
+test.afterAll(closeTestDb);
+
+const DAY_MS = 24 * 3_600_000;
+
+test("admin baixa o contrato, confere a prévia e publica os processos válidos", async ({ page }) => {
+  const suffix = randomUUID().slice(0, 6);
+  const existing = `Laboratório existente ${suffix}`;
+  await insertProcess({
+    title: "Bolsa já publicada",
+    externalUrl: "https://unifei.edu.br/edital-existente.pdf",
+    // Meio-dia em São Paulo do dia `brDay(20)`: o mesmo dia de prazo que a linha do arquivo.
+    deadlineAt: new Date(`${new Date(Date.now() + 20 * DAY_MS).toISOString().slice(0, 10)}T15:00:00Z`),
+    project: { name: existing },
+  });
+  await loginAs(page, "admin@unifei.edu.br", "Admin");
+
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Importar processos" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Importar processos" })).toBeVisible();
+
+  const [model] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Baixar modelo (CSV)" }).click(),
+  ]);
+  expect(model.suggestedFilename()).toBe("modelo-importacao.csv");
+  const [instructions] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Baixar instruções para a IA" }).click(),
+  ]);
+  expect(instructions.suggestedFilename()).toBe("instrucoes-ia.md");
+
+  const project = `PET importado ${suffix}`;
+  await page.getByLabel("Planilha CSV").setInputFiles({
+    name: "vagas.csv",
+    mimeType: "text/csv",
+    buffer: importCsv([
+      { projeto_nome: project, processo_titulo: `Seleção PET ${suffix}` },
+      { projeto_nome: project, processo_titulo: "Linha sem prazo", processo_prazo: "" },
+      {
+        projeto_nome: existing,
+        processo_titulo: "Bolsa já publicada",
+        processo_link_edital: "https://unifei.edu.br/edital-existente.pdf",
+        processo_prazo: brDay(20),
+      },
+    ]),
+  });
+  await page.getByRole("button", { name: "Conferir arquivo" }).click();
+
+  await expect(page.getByRole("heading", { name: "Prévia" })).toBeVisible();
+  await expect(
+    page.getByText("1 processo pronto em 1 projeto, 1 novo · 1 duplicado · 1 com erro").first(),
+  ).toBeVisible();
+  const table = page.getByRole("table");
+  await expect(table.getByText("Novo projeto")).toBeVisible();
+  await expect(table.getByText("Duplicado")).toBeVisible();
+  await expect(table.getByText("Processo já publicado no Vértice.")).toBeVisible();
+  await expect(table.getByText("Erro", { exact: true })).toBeVisible();
+  await expect(table.getByText("processo_prazo: Informe o prazo final de inscrição.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Publicar 1 processo" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText("Os projetos ficam sem responsável")).toBeVisible();
+  await dialog.getByRole("button", { name: "Confirmar e publicar" }).click();
+
+  await expect(page.getByRole("heading", { name: "Resultado" })).toBeVisible();
+  await page.getByRole("link", { name: `Seleção PET ${suffix}` }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Seleção PET ${suffix}` })).toBeVisible();
+});
+
+test("trocar de arquivo descarta a prévia anterior", async ({ page }) => {
+  await loginAs(page, "admin@unifei.edu.br", "Admin");
+  await page.goto("/admin/importar");
+  const input = page.getByLabel("Planilha CSV");
+  await input.setInputFiles({ name: "a.csv", mimeType: "text/csv", buffer: importCsv([{}]) });
+  await page.getByRole("button", { name: "Conferir arquivo" }).click();
+  await expect(page.getByRole("heading", { name: "Prévia" })).toBeVisible();
+  await input.setInputFiles({ name: "b.csv", mimeType: "text/csv", buffer: importCsv([{}, {}]) });
+  await expect(page.getByRole("heading", { name: "Prévia" })).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("arquivo com ponto e vírgula mostra o erro do arquivo", async ({ page }) => {
+  await loginAs(page, "admin@unifei.edu.br", "Admin");
+  await page.goto("/admin/importar");
+  await page.getByLabel("Planilha CSV").setInputFiles({
+    name: "excel.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("projeto_nome;processo_titulo\nA;B\n"),
+  });
+  await page.getByRole("button", { name: "Conferir arquivo" }).click();
+  // O anunciador de rotas do Next também é um `alert`: filtra pelo texto.
+  await expect(page.getByRole("alert").filter({ hasText: "Use vírgula como separador." })).toBeVisible();
+});
+
+test("usuário comum recebe 404 em /admin/importar", async ({ page }) => {
+  await loginAs(page, "aluno.importar@unifei.edu.br", "Aluno");
+  const res = await page.goto("/admin/importar");
+  expect(res?.status()).toBe(404);
+});
