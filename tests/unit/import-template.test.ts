@@ -48,6 +48,13 @@ describe("buildAiInstructions", () => {
     expect(text).toContain("`divulgacao@unifei.edu.br`");
   });
 
+  it("ensina a deixar link e prazo vazios e cita o remetente do sistema (D69)", () => {
+    expect(text).toContain("`sistemas@mail.unifei.edu.br`");
+    expect(text).toContain("deixe `processo_prazo` **vazio**");
+    expect(text).toContain("inscrição pelo contato do");
+    expect(text).not.toContain("não inclua processos cujo prazo");
+  });
+
   it("é igual às instruções versionadas em docs/importacao", () => {
     expect(text).toBe(readFileSync("docs/importacao/instrucoes-ia.md", "utf8"));
   });

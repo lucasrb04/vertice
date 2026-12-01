@@ -7,7 +7,16 @@ import { scheduleVocabularyRebuild } from "@/lib/search/index-documents";
 import { logAudit } from "@/lib/security/audit";
 import { dayFromDeadline, todayInSaoPaulo } from "@/lib/time";
 import { IMPORT_COLUMN_KEYS, REQUIRED_COLUMN_KEYS } from "./columns";
-import { DUPLICATE_IN_DB, duplicateInFile, HIDDEN_PROJECT, OWNED_PROJECT, projectDiffers } from "./messages";
+import {
+  DUPLICATE_IN_DB,
+  duplicateInFile,
+  HIDDEN_PROJECT,
+  NO_DEADLINE_WARNING,
+  NO_LINK_WARNING,
+  OWNED_PROJECT,
+  PAST_DEADLINE_WARNING,
+  projectDiffers,
+} from "./messages";
 import { readImportFile } from "./read-file";
 import { normalizeKey, type RowOrigin, type ValidRow, validateRow } from "./rows";
 
@@ -152,7 +161,12 @@ async function planImport(
         continue;
       }
       seen.set(dupKey, row.line);
-      const warnings = JSON.stringify(row.project) === baseProject ? [] : [projectDiffers(base.line)];
+      const { deadline, applyByContact } = row.opportunity;
+      const warnings = [
+        ...(JSON.stringify(row.project) === baseProject ? [] : [projectDiffers(base.line)]),
+        ...(deadline === null ? [NO_DEADLINE_WARNING] : deadline < today ? [PAST_DEADLINE_WARNING] : []),
+        ...(applyByContact ? [NO_LINK_WARNING] : []),
+      ];
       report(row, target ? "EXISTING_PROJECT" : "NEW_PROJECT", warnings);
       publishable.push(row);
     }

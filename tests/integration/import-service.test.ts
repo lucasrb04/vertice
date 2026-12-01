@@ -13,7 +13,16 @@ import {
 import { runSeed } from "@/db/seed";
 import { NotFoundError } from "@/lib/auth/errors";
 import { IMPORT_COLUMN_KEYS } from "@/lib/import/columns";
-import { DUPLICATE_IN_DB, duplicateInFile, HIDDEN_PROJECT, OWNED_PROJECT, projectDiffers } from "@/lib/import/messages";
+import {
+  DUPLICATE_IN_DB,
+  duplicateInFile,
+  HIDDEN_PROJECT,
+  NO_DEADLINE_WARNING,
+  NO_LINK_WARNING,
+  OWNED_PROJECT,
+  PAST_DEADLINE_WARNING,
+  projectDiffers,
+} from "@/lib/import/messages";
 import { type ImportFile, previewImport, publishImport } from "@/lib/import/service";
 import { tagCreationLimiter } from "@/lib/security/rate-limit";
 import { deadlineFromDay, todayInSaoPaulo } from "@/lib/time";
@@ -91,7 +100,7 @@ describe("previewImport", () => {
         },
         { projeto_nome: "Laboratório Sem Dono", processo_titulo: "Voluntário 2027" },
         { projeto_nome: "Laboratório Dono" },
-        { processo_prazo: "" },
+        { processo_prazo: "indeterminado" },
       ]),
     );
 
@@ -106,7 +115,7 @@ describe("previewImport", () => {
     ]);
     expect(result.report.rows[1].messages).toEqual([DUPLICATE_IN_DB]);
     expect(result.report.rows[3].messages).toEqual([OWNED_PROJECT]);
-    expect(result.report.rows[4].messages).toEqual(["processo_prazo: Informe o prazo final de inscrição."]);
+    expect(result.report.rows[4].messages).toEqual(["processo_prazo: Data inválida."]);
     expect(result.report.summary).toEqual({ ready: 2, projects: 2, newProjects: 1, duplicates: 1, errors: 2 });
     expect((await db.select().from(projects)).length).toBe(before.projects);
     expect((await db.select().from(opportunities)).length).toBe(before.opps);
@@ -204,7 +213,7 @@ describe("publishImport", () => {
     const result = await publishOk(
       user,
       csvFile([
-        { processo_prazo: "", projeto_descricao_curta: "Texto da linha ruim." },
+        { processo_prazo: "indeterminado", projeto_descricao_curta: "Texto da linha ruim." },
         { processo_titulo: "Seleção válida 2027", projeto_descricao_curta: "Texto da linha boa." },
         { processo_titulo: "Mais uma 2027", projeto_descricao_curta: "Diferente." },
       ]),
@@ -259,6 +268,53 @@ describe("publishImport", () => {
     const result = await publishOk(user, csvFile([{}]));
     expect(result.report.rows[0]).toMatchObject({ status: "ERROR", messages: [HIDDEN_PROJECT] });
     expect(await db.select().from(opportunities)).toHaveLength(0);
+  });
+
+  it("sem link, sem prazo e prazo vencido entram, com aviso na prévia (D69)", async () => {
+    const user = await admin();
+    const file = csvFile([
+      { processo_titulo: "Pelo contato 2027", processo_link_edital: "" },
+      { processo_titulo: "Contínuo 2027", processo_prazo: "" },
+      { processo_titulo: "Histórico 2026", processo_prazo: day(-30).br },
+    ]);
+    const preview = await previewImport(user, file);
+    expect(preview.ok && preview.report.rows.map((r) => [r.status, r.deadline, r.messages])).toEqual([
+      ["NEW_PROJECT", day(14).iso, [NO_LINK_WARNING]],
+      ["NEW_PROJECT", null, [NO_DEADLINE_WARNING]],
+      ["NEW_PROJECT", day(-30).iso, [PAST_DEADLINE_WARNING]],
+    ]);
+    expect(preview.ok && preview.report.summary.ready).toBe(3);
+
+    await publishOk(user, file);
+    const rows = await db
+      .select({
+        title: opportunities.title,
+        externalUrl: opportunities.externalUrl,
+        applyByContact: opportunities.applyByContact,
+        deadlineAt: opportunities.deadlineAt,
+      })
+      .from(opportunities)
+      .orderBy(opportunities.title);
+    expect(rows).toEqual([
+      { title: "Contínuo 2027", externalUrl: "https://bit.ly/PETUnifei", applyByContact: false, deadlineAt: null },
+      {
+        title: "Histórico 2026",
+        externalUrl: "https://bit.ly/PETUnifei",
+        applyByContact: false,
+        deadlineAt: deadlineFromDay(day(-30).iso),
+      },
+      { title: "Pelo contato 2027", externalUrl: null, applyByContact: true, deadlineAt: deadlineFromDay(day(14).iso) },
+    ]);
+  });
+
+  it("reimportar contínuo sem link é duplicata, no arquivo e no banco", async () => {
+    const user = await admin();
+    const row = { processo_link_edital: "", processo_prazo: "" };
+    const first = await publishOk(user, csvFile([row, row]));
+    expect(first.report.rows.map((r) => r.status)).toEqual(["NEW_PROJECT", "DUPLICATE"]);
+    const again = await publishOk(user, csvFile([row]));
+    expect(again.report.rows[0]).toMatchObject({ status: "DUPLICATE", messages: [DUPLICATE_IN_DB] });
+    expect(await db.select().from(opportunities)).toHaveLength(1);
   });
 
   it("reimportar o mesmo arquivo não publica nada", async () => {

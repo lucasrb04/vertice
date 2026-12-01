@@ -2,7 +2,6 @@ import type { z } from "zod";
 import { makeOpportunitySchema, type OpportunityInput } from "@/lib/validation/opportunity";
 import { type ProjectInput, projectInputSchema } from "@/lib/validation/project";
 import { CATEGORY_CODES, IMPORT_COLUMNS, type ImportColumn, SCHOLARSHIP_CODES } from "./columns";
-import { EXTERNAL_URL_REQUIRED } from "./messages";
 import type { RawRow } from "./read-file";
 
 export type RowOrigin = { subject: string | null; date: string | null };
@@ -107,19 +106,15 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
     instagramUrl: v("projeto_instagram"),
   };
 
-  const externalUrl = v("processo_link_edital");
-  if (!externalUrl) {
-    flagged.opportunity.add("externalUrl");
-    errors.push(EXTERNAL_URL_REQUIRED);
-  }
-  const opportunitySchema = makeOpportunitySchema({ today: ctx.today });
+  // Modo importado (D69): sem link vira inscrição pelo contato, prazo vazio vira contínuo e prazo vencido, histórico.
+  const opportunitySchema = makeOpportunitySchema({ today: ctx.today, imported: true });
   const opportunityValues: z.input<typeof opportunitySchema> = {
     title: v("processo_titulo"),
     description: v("processo_descricao"),
     roleArea: v("processo_area"),
     vacanciesCount: int("processo_vagas"),
     deadline: toDay(v("processo_prazo")),
-    externalUrl,
+    externalUrl: v("processo_link_edital"),
     internalSelectionEnabled: false,
     scholarshipType: code("processo_bolsa", SCHOLARSHIP_CODES),
     fundingAgency: v("processo_agencia"),
