@@ -15,7 +15,7 @@ function toDraft(p: Project): ProjectDraft {
     advisorName: p.advisorName ?? "",
     shortDescription: p.shortDescription,
     description: p.description ?? "",
-    contactEmail: p.contactEmail,
+    contactEmail: p.contactEmail ?? "",
     websiteUrl: p.websiteUrl ?? "",
     instagramUrl: p.instagramUrl ?? "",
   };

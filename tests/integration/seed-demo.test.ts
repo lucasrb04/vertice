@@ -94,7 +94,7 @@ describe("runDemoSeed", () => {
     expect(await db.select({ id: tags.id, n: tags.usageCount }).from(tags).orderBy(tags.id)).toEqual(usage);
     const [again] = await db.select().from(opportunities).where(eq(opportunities.id, first!.id));
     expect(again!.viewsCount).toBe(7);
-    expect(again!.deadlineAt.getTime()).toBeGreaterThan(first!.deadlineAt.getTime());
+    expect(again!.deadlineAt!.getTime()).toBeGreaterThan(first!.deadlineAt!.getTime());
   });
 
   it("(a) extensão aberta, voluntária e sem período mínimo, achada com o filtro de Física", async () => {
@@ -120,8 +120,8 @@ describe("runDemoSeed", () => {
     const [fis] = await db.select().from(courses).where(eq(courses.code, "FIS"));
     expect(ic.scholarshipType).toBe("PAID");
     expect(ic.targetCourseIds).toContain(fis!.id);
-    expect(ic.deadlineAt.getTime() - now.getTime()).toBeLessThanOrEqual(7 * DAY);
-    expect(ic.deadlineAt.getTime()).toBeGreaterThan(now.getTime());
+    expect(ic.deadlineAt!.getTime() - now.getTime()).toBeLessThanOrEqual(7 * DAY);
+    expect(ic.deadlineAt!.getTime()).toBeGreaterThan(now.getTime());
 
     const inst = await getDefaultInstitution();
     const { items } = await searchOpportunities(inst.id, parseVitrineParams({ situacao: "encerrando" }), now);

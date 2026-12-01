@@ -8,7 +8,8 @@ export type DeadlineChip = { text: string; urgent: boolean };
 const URGENT_DAYS = 3;
 
 /** Prazo de um processo aberto, em dias de calendário de Brasília. */
-export function deadlineChip(deadlineAt: Date, now: Date = new Date()): DeadlineChip {
+export function deadlineChip(deadlineAt: Date | null, now: Date = new Date()): DeadlineChip {
+  if (deadlineAt === null) return { text: "Inscrições contínuas", urgent: false };
   const days = daysUntil(deadlineAt, now);
   const text = days <= 0 ? "Encerra hoje" : days === 1 ? "Encerra amanhã" : `Encerra em ${days} dias`;
   return { text, urgent: days <= URGENT_DAYS };
@@ -35,7 +36,9 @@ export function publishedLabel(publishedAt: Date, now: Date = new Date()): strin
 /** Por onde o aluno se inscreve, para o rodapé do card. */
 export function applicationRouteLabel(card: { internalSelectionEnabled: boolean; hasExternalUrl: boolean }): string {
   if (card.internalSelectionEnabled && card.hasExternalUrl) return "Pelo Vértice ou pelo edital";
-  return card.internalSelectionEnabled ? "Inscrição pelo Vértice" : "Edital externo";
+  if (card.internalSelectionEnabled) return "Inscrição pelo Vértice";
+  // Sem link e sem plataforma só existe na importação: inscrição pelo contato do projeto (D69).
+  return card.hasExternalUrl ? "Edital externo" : "Pelo contato do projeto";
 }
 
 export function coursesLabel(courseCount: number): string {

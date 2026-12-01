@@ -41,10 +41,15 @@ for (const contrast of [false, true]) {
     await page.getByLabel("Planilha CSV").setInputFiles({
       name: "vagas.csv",
       mimeType: "text/csv",
-      buffer: importCsv([{}, { processo_titulo: "Sem prazo", processo_prazo: "" }]),
+      // Uma linha com erro e uma contínua pelo contato (D69): selos, avisos e a coluna "Contínuo".
+      buffer: importCsv([
+        {},
+        { processo_titulo: "Prazo em texto", processo_prazo: "indeterminado" },
+        { processo_titulo: "Contínuo pelo contato", processo_prazo: "", processo_link_edital: "" },
+      ]),
     });
     await page.getByRole("button", { name: "Conferir arquivo" }).click();
-    await expect(page.getByRole("button", { name: "Publicar 1 processo" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publicar 2 processos" })).toBeVisible();
     await expectNoAxeViolations(page);
   });
 }

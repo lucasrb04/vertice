@@ -51,7 +51,7 @@ export function ImportReportTable({ report }: { report: ImportReport }) {
                 <span className="block text-ink-2">{row.projectName || "(sem projeto)"}</span>
               </td>
               <td className="px-4 py-3 tabular-nums whitespace-nowrap text-ink">
-                {row.deadline ? row.deadline.split("-").reverse().join("/") : "—"}
+                {row.deadline ? row.deadline.split("-").reverse().join("/") : row.status === "ERROR" ? "—" : "Contínuo"}
               </td>
               <td className="px-4 py-3 text-ink-2 [overflow-wrap:anywhere]">
                 {row.origin.subject ?? "—"}

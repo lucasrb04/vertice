@@ -366,7 +366,7 @@ export const projects = pgTable(
     advisorName: varchar("advisor_name", { length: 120 }), // Professor Orientador / Coordenador
     websiteUrl: varchar("website_url", { length: 255 }),
     instagramUrl: varchar("instagram_url", { length: 255 }),
-    contactEmail: varchar("contact_email", { length: 255 }).notNull(),
+    contactEmail: varchar("contact_email", { length: 255 }), // Nulo só em projeto importado sem e-mail (D69)
     hasInstitutionalBadge: boolean("has_institutional_badge").notNull().default(false), // "Projeto verificado" — concedido manualmente pelo admin (D31)
     status: projectStatusEnum("status").notNull().default("ACTIVE"),
     statusBeforeModeration: projectStatusEnum("status_before_moderation"), // Restaurar volta a ele; nulo fora da moderação
@@ -414,6 +414,7 @@ export const opportunities = pgTable(
     roleArea: varchar("role_area", { length: 80 }), // Ex: "Subsistema de Telemetria", "Pesquisa em Visão Computacional"
     internalSelectionEnabled: boolean("internal_selection_enabled").notNull().default(false), // Seleção pela plataforma (D34)
     externalUrl: varchar("external_url", { length: 500 }), // Opcional; https validado no Zod — D34
+    applyByContact: boolean("apply_by_contact").notNull().default(false), // Inscrição pelo contato do projeto; só a importação liga (D69)
     customQuestion: varchar("custom_question", { length: 280 }), // Pergunta rápida p/ seleção pela plataforma
     scholarshipType: scholarshipTypeEnum("scholarship_type").notNull().default("VOLUNTARY"),
     fundingAgency: varchar("funding_agency", { length: 64 }), // Ex: "FAPEMIG", "CNPq", "PIBIC", "Sem Fomento"
@@ -423,7 +424,7 @@ export const opportunities = pgTable(
     targetCourseIds: jsonb("target_course_ids").$type<string[]>().notNull().default([]), // Vazio = Todos os cursos
     minSemester: integer("min_semester"),
     maxSemester: integer("max_semester"),
-    deadlineAt: timestamp("deadline_at", { withTimezone: true }).notNull(), // 23:59:59 de Brasília do dia informado
+    deadlineAt: timestamp("deadline_at", { withTimezone: true }), // 23:59:59 de Brasília do dia informado; nulo = inscrições contínuas, só na importação (D69)
     applicationsOpenOn: date("applications_open_on", { mode: "string" }), // Cronograma (D35): YYYY-MM-DD
     interviewStartsOn: date("interview_starts_on", { mode: "string" }),
     interviewEndsOn: date("interview_ends_on", { mode: "string" }),
@@ -442,7 +443,7 @@ export const opportunities = pgTable(
   (t) => [
     uniqueIndex("opportunities_inst_slug_idx").on(t.institutionId, t.slug),
     index("opportunities_status_deadline_idx").on(t.institutionId, t.status, t.deadlineAt),
-    check("opportunities_has_channel", sql`${t.internalSelectionEnabled} OR ${t.externalUrl} IS NOT NULL`),
+    check("opportunities_has_channel", sql`${t.internalSelectionEnabled} OR ${t.externalUrl} IS NOT NULL OR ${t.applyByContact}`),
   ]
 );
 

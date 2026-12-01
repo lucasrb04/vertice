@@ -35,7 +35,7 @@ describe("openOpportunitySql", () => {
           })
           .returning()
       )[0]!;
-    const mkOpp = async (projectId: string, slug: string, status: OpportunityStatus, deadlineAt: Date) =>
+    const mkOpp = async (projectId: string, slug: string, status: OpportunityStatus, deadlineAt: Date | null) =>
       db.insert(opportunities).values({
         institutionId: inst.id,
         projectId,
@@ -54,12 +54,16 @@ describe("openOpportunitySql", () => {
     await mkOpp(active.id, "fechado", "CLOSED", future);
     await mkOpp(active.id, "em-analise", "UNDER_REVIEW", future);
     await mkOpp(archived.id, "projeto-arquivado", "OPEN", future);
+    // Inscrições contínuas (D69): sem prazo, segue aberto até ser encerrado.
+    await mkOpp(active.id, "continuo", "OPEN", null);
+    await mkOpp(active.id, "continuo-fechado", "CLOSED", null);
 
     const rows = await db
       .select({ slug: opportunities.slug })
       .from(opportunities)
       .innerJoin(projects, eq(projects.id, opportunities.projectId))
-      .where(openOpportunitySql(now));
-    expect(rows.map((r) => r.slug)).toEqual(["aberto"]);
+      .where(openOpportunitySql(now))
+      .orderBy(opportunities.slug);
+    expect(rows.map((r) => r.slug)).toEqual(["aberto", "continuo"]);
   });
 });

@@ -25,7 +25,10 @@ export function publishSummary(
 ): SummaryItem[] {
   const items: SummaryItem[] = [];
   if (opts.projectName) items.push({ label: "Projeto", value: opts.projectName });
-  items.push({ label: "Título", value: input.title }, { label: "Inscrições até", value: formatDay(input.deadline) });
+  items.push(
+    { label: "Título", value: input.title },
+    { label: "Inscrições até", value: input.deadline ? formatDay(input.deadline) : "Inscrições contínuas" },
+  );
   if (input.applicationsOpenOn) {
     items.push({ label: "Abertura das inscrições", value: formatDay(input.applicationsOpenOn) });
   }

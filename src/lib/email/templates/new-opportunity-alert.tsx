@@ -7,7 +7,8 @@ export type AlertItem = {
   projectName: string;
   url: string;
   score: number;
-  deadline: string;
+  /** Nulo = inscrições contínuas (D69). */
+  deadline: string | null;
   reasons: MatchResult["reasons"];
 };
 
@@ -38,7 +39,7 @@ export function NewOpportunityAlertEmail({ studentName, items, profileUrl, unsub
             </Link>
           </Text>
           <Text style={muted}>
-            {`${item.projectName} · ${item.score}% compatível · inscrições até ${item.deadline}`}
+            {`${item.projectName} · ${item.score}% compatível · ${item.deadline ? `inscrições até ${item.deadline}` : "inscrições contínuas"}`}
           </Text>
           {item.reasons.map((reason) => (
             <Text key={reason.text} style={muted}>

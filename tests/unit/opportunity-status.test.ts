@@ -15,6 +15,12 @@ describe("isOpportunityOpen", () => {
     expect(isOpportunityOpen({ status: "PAUSED", deadlineAt: future }, "ACTIVE", now)).toBe(false);
     expect(isOpportunityOpen({ status: "OPEN", deadlineAt: future }, "ARCHIVED", now)).toBe(false);
   });
+
+  it("sem prazo (inscrições contínuas, D69) segue aberto até mudar o status", () => {
+    expect(isOpportunityOpen({ status: "OPEN", deadlineAt: null }, "ACTIVE", now)).toBe(true);
+    expect(isOpportunityOpen({ status: "CLOSED", deadlineAt: null }, "ACTIVE", now)).toBe(false);
+    expect(isOpportunityOpen({ status: "OPEN", deadlineAt: null }, "ARCHIVED", now)).toBe(false);
+  });
 });
 
 describe("closedOnDate", () => {
@@ -23,6 +29,12 @@ describe("closedOnDate", () => {
     expect(closedOnDate({ status: "CLOSED", deadlineAt: future, closedAt }, now)).toEqual(closedAt);
     expect(closedOnDate({ status: "OPEN", deadlineAt: past, closedAt: null }, now)).toEqual(past);
     expect(closedOnDate({ status: "OPEN", deadlineAt: future, closedAt: null }, now)).toBeNull();
+  });
+
+  it("sem prazo, só closedAt encerra", () => {
+    const closedAt = new Date("2026-10-25T15:00:00Z");
+    expect(closedOnDate({ status: "CLOSED", deadlineAt: null, closedAt }, now)).toEqual(closedAt);
+    expect(closedOnDate({ status: "OPEN", deadlineAt: null, closedAt: null }, now)).toBeNull();
   });
 });
 

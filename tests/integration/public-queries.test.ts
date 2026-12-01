@@ -471,6 +471,20 @@ describe("visibilidade e filtros", () => {
     expect(await titles({ sort: "deadline" })).toEqual(["Perto", "Longe"]);
   });
 
+  it("contínuo (sem prazo, D69) fica aberto: depois dos abertos com prazo, antes dos encerrados", async () => {
+    const p = await mkProject();
+    await mkOpportunity(p.id, { title: "Contínuo", deadlineAt: null });
+    await mkOpportunity(p.id, { title: "Longe", deadlineAt: new Date(Date.now() + 20 * D) });
+    await mkOpportunity(p.id, { title: "Encerrado", deadlineAt: new Date(Date.now() - 2 * D) });
+    await mkOpportunity(p.id, { title: "Perto", deadlineAt: new Date(Date.now() + 2 * D) });
+    expect(await titles({ sort: "deadline" })).toEqual(["Perto", "Longe", "Contínuo"]);
+    expect(await titles({ sort: "deadline", encerrados: "1" })).toEqual(["Perto", "Longe", "Contínuo", "Encerrado"]);
+    const card = (await search({ q: "Contínuo" })).items.find((i) => i.title === "Contínuo");
+    expect(card).toMatchObject({ isOpen: true, closedOn: null, deadlineAt: null });
+    const project = await getPublicProject(inst, p.slug);
+    expect(project!.open.map((c) => c.title)).toEqual(["Perto", "Longe", "Contínuo"]);
+  });
+
   it("cartão: até 4 tags, THEME primeiro, courseCount", async () => {
     const p = await mkProject({ acronym: "SIG", hasInstitutionalBadge: true });
     const o = await mkOpportunity(p.id, { title: "Com tags", targetCourseIds: [(await mkCourse("CCO")).id] });
@@ -609,6 +623,16 @@ describe("projeto sem responsável (D68)", () => {
     expect((await getPublicProject(inst, imported.slug))!.project.unclaimed).toBe(true);
     expect((await getPublicProject(inst, claimed.slug))!.project.unclaimed).toBe(false);
     expect((await getPublicProject(inst, wizardOrphan.slug))!.project.unclaimed).toBe(false);
+  });
+});
+
+describe("inscrição pelo contato (D69)", () => {
+  it("getPublicOpportunity devolve applyByContact", async () => {
+    const p = await mkProject();
+    await mkOpportunity(p.id, { slug: "pelo-contato", externalUrl: null, applyByContact: true, deadlineAt: null });
+    const r = await getPublicOpportunity(inst, "pelo-contato");
+    expect(r!.opportunity).toMatchObject({ applyByContact: true, externalUrl: null, deadlineAt: null });
+    expect(r!.isOpen).toBe(true);
   });
 });
 

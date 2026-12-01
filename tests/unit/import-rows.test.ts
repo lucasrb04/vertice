@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { IMPORT_COLUMNS } from "@/lib/import/columns";
-import { EXTERNAL_URL_REQUIRED } from "@/lib/import/messages";
+import { NO_LINK_NOR_CONTACT } from "@/lib/import/messages";
 import { normalizeKey, validateRow } from "@/lib/import/rows";
 import { makeOpportunitySchema } from "@/lib/validation/opportunity";
 import { projectInputSchema } from "@/lib/validation/project";
@@ -68,7 +68,7 @@ describe("validateRow", () => {
       }),
     );
     expect(row.opportunity).toEqual(
-      makeOpportunitySchema({ today: TODAY }).parse({
+      makeOpportunitySchema({ today: TODAY, imported: true }).parse({
         title: "Seleção de alunos 2027",
         description: "Processo seletivo de alunos.",
         vacanciesCount: 7,
@@ -111,15 +111,24 @@ describe("validateRow", () => {
     expect(errorsOf({ processo_prazo: "31/02/2027" })).toEqual(["processo_prazo: Data inválida."]);
   });
 
-  it("prazo igual a hoje é aceito; véspera é recusada", () => {
-    expect(run({ processo_prazo: "01/12/2026" }).ok).toBe(true);
-    expect(errorsOf({ processo_prazo: "30/11/2026" })).toEqual([
-      "processo_prazo: O prazo não pode ser anterior a hoje.",
-    ]);
+  it("prazo passado entra como histórico (D69)", () => {
+    const result = run({ processo_prazo: "30/03/2026" });
+    expect(result.ok && result.row.opportunity.deadline).toBe("2026-03-30");
   });
 
-  it("prazo vazio pede o prazo", () => {
-    expect(errorsOf({ processo_prazo: "" })).toEqual(["processo_prazo: Informe o prazo final de inscrição."]);
+  it("prazo vazio vira inscrições contínuas (D69)", () => {
+    const result = run({ processo_prazo: "" });
+    expect(result.ok && result.row.opportunity.deadline).toBeNull();
+  });
+
+  it("palavra no lugar do prazo é data inválida: a célula deve ficar vazia", () => {
+    expect(errorsOf({ processo_prazo: "indeterminado" })).toEqual(["processo_prazo: Data inválida."]);
+  });
+
+  it("coluna de prazo ausente do cabeçalho também é contínuo", () => {
+    const { processo_prazo: _, ...values } = BASE;
+    const result = validateRow({ line: 2, values }, { today: TODAY, courseIdByCode });
+    expect(result.ok && result.row.opportunity.deadline).toBeNull();
   });
 
   it("booleano aceita só SIM ou NAO", () => {
@@ -161,8 +170,52 @@ describe("validateRow", () => {
     expect(error).toMatch(/^processo_horas_semanais: /);
   });
 
-  it("link do edital vazio é obrigatório, sem repetir a mensagem do canal", () => {
-    expect(errorsOf({ processo_link_edital: "" })).toEqual([EXTERNAL_URL_REQUIRED]);
+  it("e-mail e telefone saem das descrições; o primeiro e-mail vira o contato se faltar (D69)", () => {
+    const result = run({
+      projeto_email_contato: "",
+      processo_link_edital: "",
+      projeto_descricao: "Equipe de robótica. Fale com d2023002823@unifei.edu.br.",
+      processo_descricao: "Mande currículo para outro@gmail.com ou WhatsApp (35) 98871-2364.",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.row.contactStripped).toBe(true);
+    expect(result.row.project.contactEmail).toBe("d2023002823@unifei.edu.br");
+    expect(result.row.project.description).toBe("Equipe de robótica. Fale com o contato do projeto.");
+    expect(result.row.opportunity.description).toBe(
+      "Mande currículo para o contato do projeto ou WhatsApp o contato do projeto.",
+    );
+    expect(result.row.opportunity.applyByContact).toBe(true);
+  });
+
+  it("com e-mail de contato preenchido, ele é mantido e a descrição é limpa", () => {
+    const cleaned = run({ processo_descricao: "Dúvidas: fulano@gmail.com" });
+    expect(cleaned.ok && cleaned.row.project.contactEmail).toBe("pet@unifei.edu.br");
+    expect(cleaned.ok && cleaned.row.opportunity.description).toBe("Dúvidas: o contato do projeto");
+    const untouched = run();
+    expect(untouched.ok && untouched.row.contactStripped).toBe(false);
+  });
+
+  it("e-mail de contato vazio é aceito quando há link (D69)", () => {
+    const result = run({ projeto_email_contato: "" });
+    expect(result.ok && result.row.project.contactEmail).toBeNull();
+  });
+
+  it("sem link e sem e-mail de contato não há como se inscrever", () => {
+    expect(errorsOf({ projeto_email_contato: "", processo_link_edital: "" })).toEqual([NO_LINK_NOR_CONTACT]);
+  });
+
+  it("e-mail de contato preenchido continua validado", () => {
+    expect(errorsOf({ projeto_email_contato: "fulano(at)unifei" })).toEqual([
+      "projeto_email_contato: E-mail inválido.",
+    ]);
+  });
+
+  it("link do edital vazio liga a inscrição pelo contato do projeto (D69)", () => {
+    const result = run({ processo_link_edital: "" });
+    expect(result.ok && result.row.opportunity).toMatchObject({ externalUrl: null, applyByContact: true });
+    const linked = run();
+    expect(linked.ok && linked.row.opportunity.applyByContact).toBe(false);
   });
 
   it("link http é recusado", () => {
@@ -172,7 +225,11 @@ describe("validateRow", () => {
   });
 
   it("junta vários erros, de projeto e de processo, prefixados pela coluna", () => {
-    const errors = errorsOf({ projeto_email_contato: "", projeto_descricao_curta: "", processo_titulo: "Oi" });
+    const errors = errorsOf({
+      projeto_email_contato: "sem-arroba",
+      projeto_descricao_curta: "",
+      processo_titulo: "Oi",
+    });
     expect(errors).toHaveLength(3);
     expect(errors.some((e) => e.startsWith("projeto_email_contato: "))).toBe(true);
     expect(errors).toContain("projeto_descricao_curta: Informe uma descrição curta.");
@@ -194,7 +251,7 @@ describe("validateRow", () => {
   });
 
   it("linha inválida guarda projeto, título e origem para a prévia", () => {
-    const result = run({ processo_prazo: "", origem_assunto: " Assunto " }, 9);
+    const result = run({ processo_prazo: "indeterminado", origem_assunto: " Assunto " }, 9);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.row).toMatchObject({

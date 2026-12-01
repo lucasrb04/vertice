@@ -97,7 +97,8 @@ export type PanelOpportunity = {
   /** Para o link público (`/processo/[slug]`) que o organizador divulga. */
   slug: string;
   title: string;
-  deadlineAt: Date;
+  /** Nulo = inscrições contínuas (D69). */
+  deadlineAt: Date | null;
   closedOn: Date | null;
   vacanciesCount: number;
   hasExternalUrl: boolean;
@@ -184,7 +185,9 @@ export async function getProjectPanel(
     };
     (isOpen ? open : closed).push(item);
   }
-  open.sort((a, b) => a.deadlineAt.getTime() - b.deadlineAt.getTime());
+  // Contínuos (sem prazo) no fim dos abertos.
+  const deadlineTime = (d: Date | null) => d?.getTime() ?? Number.POSITIVE_INFINITY;
+  open.sort((a, b) => deadlineTime(a.deadlineAt) - deadlineTime(b.deadlineAt));
   closed.sort((a, b) => {
     if (a.closedOn && b.closedOn) {
       const diff = b.closedOn.getTime() - a.closedOn.getTime();
@@ -192,7 +195,7 @@ export async function getProjectPanel(
     } else if (a.closedOn || b.closedOn) {
       return a.closedOn ? -1 : 1; // sem data de encerramento por último
     }
-    return b.deadlineAt.getTime() - a.deadlineAt.getTime();
+    return (b.deadlineAt?.getTime() ?? 0) - (a.deadlineAt?.getTime() ?? 0);
   });
   return {
     open,

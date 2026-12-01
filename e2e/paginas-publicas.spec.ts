@@ -64,7 +64,7 @@ test.describe("/processo/[slug]", () => {
     const schedule = page.getByRole("region", { name: "Cronograma" });
     await expect(schedule).toContainText("01/11/2026");
     await expect(schedule).toContainText("15/12/2026");
-    await expect(schedule).toContainText(formatDay(opportunity.deadlineAt));
+    await expect(schedule).toContainText(formatDay(opportunity.deadlineAt!));
     await expect(schedule).not.toContainText("Entrevistas");
     await expect(schedule).not.toContainText("Início das atividades");
 

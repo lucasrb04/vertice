@@ -32,7 +32,7 @@ export function OpportunityRow({
   isMember: boolean;
   now?: Date;
 }) {
-  const closingSoon = isOpen && daysUntil(o.deadlineAt, now) <= 7;
+  const closingSoon = isOpen && o.deadlineAt !== null && daysUntil(o.deadlineAt, now) <= 7;
   const base = `/projetos/${projectId}/processos`;
   const showApplicants = isMember && o.internalSelectionEnabled;
   const canChange = canEdit && !o.hidden;

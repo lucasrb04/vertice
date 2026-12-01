@@ -23,6 +23,7 @@ import { findViewerMatch } from "@/lib/matching/load";
 import { canReport } from "@/lib/moderation/reports";
 import { opensInFuture, opensOnLabel } from "@/lib/opportunities/status";
 import { deadlineLabel } from "@/lib/projects/labels";
+import { contactForViewer } from "@/lib/public/contact";
 import { CATEGORY_LABELS, cardScholarshipLabel, deadlineChip, plainTextExcerpt } from "@/lib/public/labels";
 import { getPublicOpportunity } from "@/lib/public/queries";
 import { getVisitorHashSecret, recordView, visitorHash } from "@/lib/public/telemetry";
@@ -150,6 +151,8 @@ export default async function ProcessoPage({ params }: Props) {
   );
 
   const editalHref = opportunity.externalUrl && isHttps(opportunity.externalUrl) ? `/processo/${slug}/edital` : null;
+  // Projeto sem responsável: o e-mail só vai no HTML para quem entrou (D69).
+  const contact = contactForViewer(project, signedIn);
   const opensLater = isOpen && opensInFuture(opportunity.applicationsOpenOn);
   const urgency = isOpen ? deadlineChip(opportunity.deadlineAt) : null;
   const paid = opportunity.scholarshipType !== "VOLUNTARY";
@@ -269,6 +272,25 @@ export default async function ProcessoPage({ params }: Props) {
                     Acessar edital
                   </a>
                 </Button>
+              )}
+              {opportunity.applyByContact && !editalHref && (
+                <section aria-labelledby="inscricao-contato" className="space-y-1.5">
+                  <h2 id="inscricao-contato" className="text-[1.05rem] font-bold text-ink">
+                    Inscrição pelo contato do projeto
+                  </h2>
+                  {contact ? (
+                    <a href={`mailto:${contact}`} className={cn(sideLink, "[overflow-wrap:anywhere]")}>
+                      {contact}
+                    </a>
+                  ) : (
+                    project.contactEmail && (
+                      <Link href={`/entrar?next=${encodeURIComponent(`/processo/${slug}`)}`} className={sideLink}>
+                        Entre com sua conta UNIFEI para ver o contato
+                      </Link>
+                    )
+                  )}
+                  <p className="text-sm leading-relaxed text-ink-2">As instruções estão na descrição.</p>
+                </section>
               )}
               {saveControl}
             </div>

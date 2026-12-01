@@ -20,7 +20,8 @@ export type SavedItem = {
   projectName: string;
   projectAcronym: string | null;
   category: ProjectCategory;
-  deadlineAt: Date;
+  /** Nulo = inscrições contínuas (D69). */
+  deadlineAt: Date | null;
   isOpen: boolean;
   closedOn: Date | null;
 };
@@ -114,7 +115,7 @@ export async function listSavedOpportunities(user: AuthUser, now: Date = new Dat
     )
     .orderBy(
       desc(isOpen),
-      sql`case when ${isOpen} then ${opportunities.deadlineAt} end asc`,
+      sql`case when ${isOpen} then ${opportunities.deadlineAt} end asc nulls last`,
       desc(closedOrder),
       asc(opportunities.id),
     );

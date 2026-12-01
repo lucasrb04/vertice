@@ -47,7 +47,8 @@ export type PublicCard = {
   publishedAt: Date;
   internalSelectionEnabled: boolean;
   hasExternalUrl: boolean;
-  deadlineAt: Date;
+  /** Nulo = inscrições contínuas (D69). */
+  deadlineAt: Date | null;
   applicationsOpenOn: string | null;
   isOpen: boolean;
   closedOn: Date | null;
@@ -444,6 +445,8 @@ export async function searchOpportunities(
   switch (sort) {
     case "deadline":
       order = [
+        // Abertos pelo prazo (contínuos, sem prazo, no fim deles); depois os encerrados.
+        openRank,
         sql`case when ${openOpportunitySql(now)} then ${opportunities.deadlineAt} end asc nulls last`,
         desc(opportunities.deadlineAt),
         asc(opportunities.id),
@@ -519,6 +522,7 @@ export async function getPublicOpportunity(institutionId: string, slug: string, 
         roleArea: opportunities.roleArea,
         internalSelectionEnabled: opportunities.internalSelectionEnabled,
         externalUrl: opportunities.externalUrl,
+        applyByContact: opportunities.applyByContact,
         customQuestion: opportunities.customQuestion,
         scholarshipType: opportunities.scholarshipType,
         fundingAgency: opportunities.fundingAgency,

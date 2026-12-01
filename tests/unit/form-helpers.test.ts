@@ -9,6 +9,9 @@ describe("deadlineLabel", () => {
   it("usa o texto fixo DEADLINE_LABEL com o dia em dd/mm/aaaa", () => {
     expect(deadlineLabel("2026-11-06")).toBe("Inscrições até 06/11/2026, 23h59 (horário de Brasília)");
   });
+  it("sem prazo, inscrições contínuas (D69)", () => {
+    expect(deadlineLabel(null)).toBe("Inscrições contínuas, sem prazo final");
+  });
 });
 
 describe("addTagRef", () => {
