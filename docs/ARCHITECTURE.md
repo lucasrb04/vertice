@@ -370,6 +370,8 @@ export const projects = pgTable(
     hasInstitutionalBadge: boolean("has_institutional_badge").notNull().default(false), // "Projeto verificado" — concedido manualmente pelo admin (D31)
     status: projectStatusEnum("status").notNull().default("ACTIVE"),
     statusBeforeModeration: projectStatusEnum("status_before_moderation"), // Restaurar volta a ele; nulo fora da moderação
+    importedAt: timestamp("imported_at", { withTimezone: true }), // Importado pelo admin a partir de e-mail (D68); nulo = wizard
+    importedByUserId: uuid("imported_by_user_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -742,7 +744,11 @@ Como a plataforma rodará na UNIFEI (onde há forte presença de alunos de Ciên
    * Ocultar: projeto vai para `SUSPENDED`, processo para `UNDER_REVIEW`; o estado anterior fica em `status_before_moderation`, e restaurar volta a ele, zera a coluna e resolve as denúncias pendentes do alvo. Descartar só resolve as denúncias.
    * `applyAutomaticReview(tx, alvo)` roda na transação da denúncia: com `REPORT_THRESHOLD = 5` denunciantes distintos pendentes, o alvo visível vai para `UNDER_REVIEW`, com `TARGET_AUTO_REVIEW` sem ator.
    * Cada ação, numa transação: trava de documentos do projeto, linha do alvo com `FOR UPDATE`, novo estado, `audit_logs` (motivo, estado anterior e novo) e reindexação do processo ou de todos os processos do projeto. Depois do commit, `scheduleVocabularyRebuild`.
-5. **Content Security Policy (CSP) e Headers HTTP (`next.config.ts`):**
+5. **Importação de processos (`src/lib/import/*`, `POST /api/admin/importar`, D68):**
+   * Só `SYSTEM_ADMIN`: a rota confere a origem (`NEXT_PUBLIC_APP_URL`) e `requireSystemAdmin`; o serviço chama `authorizeSystemAdmin` de novo. Corpo até 1,1 MB e arquivo até 1 MB / 200 linhas; a rota existe porque as Server Actions ficam limitadas a 100 kB.
+   * `readImportFile` (CSV RFC 4180, UTF-8) → `validateRow` (mesmos schemas do wizard) → `planImport` (agrupamento, homônimos com dono, duplicatas). `previewImport` só planeja; `publishImport` planeja de novo dentro da transação, sob `pg_advisory_xact_lock(hashtext('import:' || institution_id))`, e grava com `insertProjectWithFreeSlug` (sem membro) e `insertOpportunity` (`skipTagRateLimit`).
+   * Projeto sem membros em `project_members` é tratado como "sem responsável" na vitrine; nenhum guard muda (ninguém edita, só a moderação age).
+6. **Content Security Policy (CSP) e Headers HTTP (`next.config.ts`):**
    * `X-Frame-Options: DENY` (anti-clickjacking).
    * `X-Content-Type-Options: nosniff`.
    * `Referrer-Policy: strict-origin-when-cross-origin`.
