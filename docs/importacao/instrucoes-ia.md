@@ -22,7 +22,8 @@ UNIFEI, e cada linha vira um processo publicado.
    `https://instagram.com/equipe`). **Sem link** (inscrição por e-mail, WhatsApp, QR code), deixe a célula
    vazia e escreva em `processo_descricao` como se inscrever: o processo aparece como "inscrição pelo contato do
    projeto". Nas descrições, **nunca copie e-mail nem telefone** de pessoas (ex.: escreva "envie mensagem para o
-   contato do projeto"): o contato fica protegido, a descrição não. Linha sem link e sem e-mail de contato volta
+   contato do projeto"): o contato fica protegido, a descrição não. O que sobrar, a importação troca por "o contato do
+   projeto". Linha sem link e sem e-mail de contato volta
    como erro, porque não há como se inscrever.
 5. **Quem pode se candidatar:** inclua só oportunidades a que **alunos da UNIFEI** podem se candidatar. Chamada de
    outra instituição aberta a alunos entra com `projeto_categoria = OUTRO`. Vagas só para graduados, profissionais,

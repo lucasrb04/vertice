@@ -14,7 +14,7 @@ import { runSeed } from "@/db/seed";
 import { NotFoundError } from "@/lib/auth/errors";
 import { IMPORT_COLUMN_KEYS } from "@/lib/import/columns";
 import {
-  CONTACT_IN_TEXT_WARNING,
+  CONTACT_STRIPPED_WARNING,
   DUPLICATE_IN_DB,
   duplicateInFile,
   HIDDEN_PROJECT,
@@ -309,7 +309,7 @@ describe("publishImport", () => {
     ]);
   });
 
-  it("avisa quando a descrição traz e-mail ou telefone, que ficariam públicos (D69)", async () => {
+  it("avisa quando tirou e-mail ou telefone da descrição, que ficariam públicos (D69)", async () => {
     const user = await admin();
     const preview = await previewImport(
       user,
@@ -320,8 +320,8 @@ describe("publishImport", () => {
       ]),
     );
     expect(preview.ok && preview.report.rows.map((r) => r.messages)).toEqual([
-      [CONTACT_IN_TEXT_WARNING],
-      [CONTACT_IN_TEXT_WARNING],
+      [CONTACT_STRIPPED_WARNING],
+      [CONTACT_STRIPPED_WARNING],
       [],
     ]);
   });

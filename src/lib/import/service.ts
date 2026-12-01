@@ -8,9 +8,8 @@ import { logAudit } from "@/lib/security/audit";
 import { dayFromDeadline, deadlineFromDay, todayInSaoPaulo } from "@/lib/time";
 import type { ImportedProjectInput } from "@/lib/validation/project";
 import { IMPORT_COLUMN_KEYS, REQUIRED_COLUMN_KEYS } from "./columns";
-import { hasPersonalContact } from "./contact-scan";
 import {
-  CONTACT_IN_TEXT_WARNING,
+  CONTACT_STRIPPED_WARNING,
   DUPLICATE_IN_DB,
   duplicateInFile,
   HIDDEN_PROJECT,
@@ -185,11 +184,7 @@ async function planImport(
               ? [PAST_DEADLINE_WARNING]
               : []),
         ...(applyByContact ? [NO_LINK_WARNING] : []),
-        ...([row.project.shortDescription, row.project.description, row.opportunity.description].some(
-          (text) => text && hasPersonalContact(text),
-        )
-          ? [CONTACT_IN_TEXT_WARNING]
-          : []),
+        ...(row.contactStripped ? [CONTACT_STRIPPED_WARNING] : []),
       ];
       report(row, target ? "EXISTING_PROJECT" : "NEW_PROJECT", warnings);
       publishable.push({ ...row, closedOn });

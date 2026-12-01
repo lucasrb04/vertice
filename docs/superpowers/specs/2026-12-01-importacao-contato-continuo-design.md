@@ -37,6 +37,10 @@ Prazo vazio de comunicado com mais de 90 dias (`origem_data`) não é fluxo cont
 
 O comunicado nem sempre traz e-mail. Na importação, `projeto_email_contato` vazio é aceito quando há link; sem link e sem e-mail, a linha é recusada ("não há como se inscrever"). `projects.contact_email` passa a aceitar nulo, e a página não mostra contato quando não há. O projeto novo pega o primeiro e-mail que aparecer entre as linhas do grupo. O wizard segue exigindo o e-mail.
 
+### 2.2.3 Contatos nas descrições (adendo)
+
+A descrição é pública mesmo em projeto sem responsável. A importação troca e-mails, links `mailto:` e telefones das três descrições por "o contato do projeto"; sem e-mail de contato na linha, o primeiro e-mail achado vira o contato (protegido pelo login). A prévia avisa a linha limpa. No arquivo real, 53 de 182 linhas.
+
 ### 2.3 Prazo vencido entra como histórico
 
 Na importação, prazo anterior a hoje é aceito. O processo nasce encerrado: aparece só no filtro "incluir encerrados" e no histórico do projeto (D36). O wizard continua recusando prazo passado.

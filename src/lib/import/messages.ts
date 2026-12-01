@@ -12,8 +12,8 @@ export const staleRollingWarning = (date: string) =>
 export const NO_LINK_WARNING = "Sem link: inscrição pelo contato do projeto.";
 export const NO_LINK_NOR_CONTACT =
   "processo_link_edital: Sem link e sem e-mail de contato, não há como se inscrever. Inscrição pelo Instagram: use o link do perfil.";
-export const CONTACT_IN_TEXT_WARNING =
-  "Descrição com e-mail ou telefone: esse texto fica público; só o campo de contato é protegido.";
+export const CONTACT_STRIPPED_WARNING =
+  "E-mail ou telefone retirado da descrição (ficaria público): a descrição passa a citar o contato do projeto.";
 
 export const duplicateInFile = (line: number) => `Repetido no arquivo (linha ${line}).`;
 export const projectDiffers = (line: number) => `Dados do projeto diferem da linha ${line}; vale a linha ${line}.`;

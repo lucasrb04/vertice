@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { makeOpportunitySchema, type OpportunityInput } from "@/lib/validation/opportunity";
 import { type ImportedProjectInput, importedProjectSchema } from "@/lib/validation/project";
 import { CATEGORY_CODES, IMPORT_COLUMNS, type ImportColumn, SCHOLARSHIP_CODES } from "./columns";
+import { stripPersonalContacts } from "./contact-scan";
 import { NO_LINK_NOR_CONTACT } from "./messages";
 import type { RawRow } from "./read-file";
 
@@ -12,6 +13,8 @@ export type ValidRow = {
   projectKey: string;
   titleKey: string;
   origin: RowOrigin;
+  /** E-mail ou telefone saiu de alguma descrição (D69); a prévia avisa. */
+  contactStripped: boolean;
   project: ImportedProjectInput;
   opportunity: OpportunityInput;
 };
@@ -94,15 +97,28 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
   };
   const tags = (key: string) => list(v(key)).map((name) => ({ name }));
 
+  // Descrições ficam públicas: e-mail e telefone viram "o contato do projeto" (D69). Sem e-mail de contato na
+  // linha, o primeiro achado nas descrições passa a ser o contato, que só aparece para quem está logado.
+  const cleaned = {
+    short: stripPersonalContacts(v("projeto_descricao_curta")),
+    project: stripPersonalContacts(v("projeto_descricao")),
+    opportunity: stripPersonalContacts(v("processo_descricao")),
+  };
+  const contactStripped = cleaned.short.changed || cleaned.project.changed || cleaned.opportunity.changed;
+  const contactEmail =
+    v("projeto_email_contato") ||
+    [...cleaned.short.emails, ...cleaned.project.emails, ...cleaned.opportunity.emails][0] ||
+    "";
+
   const projectValues: z.input<typeof importedProjectSchema> = {
     name: v("projeto_nome"),
     acronym: v("projeto_sigla"),
     category: code("projeto_categoria", CATEGORY_CODES) as z.input<typeof importedProjectSchema>["category"],
     institute: v("projeto_instituto"),
     advisorName: v("projeto_coordenador"),
-    shortDescription: v("projeto_descricao_curta"),
-    description: v("projeto_descricao"),
-    contactEmail: v("projeto_email_contato"),
+    shortDescription: cleaned.short.text,
+    description: cleaned.project.text,
+    contactEmail,
     websiteUrl: v("projeto_site"),
     instagramUrl: v("projeto_instagram"),
   };
@@ -111,7 +127,7 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
   const opportunitySchema = makeOpportunitySchema({ today: ctx.today, imported: true });
   const opportunityValues: z.input<typeof opportunitySchema> = {
     title: v("processo_titulo"),
-    description: v("processo_descricao"),
+    description: cleaned.opportunity.text,
     roleArea: v("processo_area"),
     vacanciesCount: int("processo_vagas"),
     deadline: toDay(v("processo_prazo")),
@@ -138,7 +154,7 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
   };
 
   // Sem link, a inscrição é pelo e-mail de contato (D69): sem nenhum dos dois, a linha não tem canal.
-  if (!v("processo_link_edital") && !v("projeto_email_contato")) {
+  if (!v("processo_link_edital") && !contactEmail) {
     flagged.opportunity.add("externalUrl");
     errors.push(NO_LINK_NOR_CONTACT);
   }
@@ -170,6 +186,7 @@ export function validateRow(raw: RawRow, ctx: { today: string; courseIdByCode: M
       projectKey: normalizeKey(project.data.name),
       titleKey: normalizeKey(opportunity.data.title),
       origin,
+      contactStripped,
       project: project.data,
       opportunity: opportunity.data,
     },
