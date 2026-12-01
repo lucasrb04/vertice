@@ -113,8 +113,7 @@ test("termo buscado aparece realçado no título", async ({ page }) => {
   await expect(page.locator("main article h3 mark")).toHaveText("Robótica");
 });
 
-test("sem processos abertos mostra o estado vazio com convite para publicar", async ({ page }) => {
-  await insertProcess({ title: "Processo vencido", deadlineAt: daysFromNow(-1) });
+test("sem nenhum processo mostra o estado vazio com convite para publicar", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Nenhum processo aberto agora" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Publicar processo" }).first()).toHaveAttribute(
@@ -169,4 +168,17 @@ test.describe("celular de 360 px", () => {
     await expect(page.getByRole("banner").getByRole("button", { name: /^Menu da conta de/ })).toBeVisible();
     expect(await noPageOverflow(page)).toBe(true);
   });
+});
+
+test("sem aberto mas com encerrados (D70): o estado vazio aponta para os anteriores, não para publicar", async ({
+  page,
+}) => {
+  await insertProcess({ title: "Processo vencido", deadlineAt: daysFromNow(-1) });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Nenhum processo aberto agora" })).toBeVisible();
+  await expect(
+    page.getByText("Quando um projeto abrir inscrições, ele aparece aqui. Enquanto isso, conheça abaixo os projetos"),
+  ).toBeVisible();
+  await expect(page.getByText("Publique o primeiro processo.")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Não encontrou o que procurava?" })).toBeVisible();
 });

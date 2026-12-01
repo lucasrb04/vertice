@@ -33,7 +33,7 @@ export function ExploreInvite({
       {preview.length > 0 && (
         <div aria-hidden="true" className="flex pl-1 [&>*+*]:-ml-2.5">
           {preview.map((p) => (
-            <span key={`${p.name}-${p.acronym ?? ""}`} className="rounded-[13px] bg-surface p-[3px]">
+            <span key={p.id} className="rounded-[13px] bg-surface p-[3px]">
               <ProjectTile category={p.category} name={p.name} acronym={p.acronym} size="sm" />
             </span>
           ))}

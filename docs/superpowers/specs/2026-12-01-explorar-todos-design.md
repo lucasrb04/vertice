@@ -64,5 +64,5 @@ da importação, não a do processo). No lugar entra "Pergunte ao projeto sobre 
 ## 4. Riscos
 
 - **Aluno escreve para projeto que não recebe ninguém agora.** O texto não promete vaga; convida a perguntar.
-- **Quatro abas no celular.** A barra já rola na horizontal; o divisor deixa claro que "Explorar todos" é outra
-  coisa.
+- **Quatro abas no celular.** A barra quebra linha em vez de rolar, para "Explorar todos" não ficar fora da tela; no
+  desktop, o divisor deixa claro que é outra coisa.

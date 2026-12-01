@@ -98,8 +98,10 @@ export default async function Home({
   const filterCount = chips.filter((c) => c.key !== "q").length;
   const exploring = params.situation === "todos";
   const narrowed = chips.length > 0 || !!params.situation;
+  // "Abertos e anteriores" só quando há anteriores; sem eles, "Explorar todos" é a lista de abertos.
+  const showsClosed = exploring && situationCounts.closed > 0;
   const headline =
-    exploring && total !== 1
+    showsClosed && total > 1
       ? `${total} processos, abertos e anteriores`
       : narrowed
         ? `${total} ${total === 1 ? "processo encontrado" : "processos encontrados"}`
@@ -157,7 +159,7 @@ export default async function Home({
                 </div>
               </div>
 
-              {exploring && total > 0 && (
+              {showsClosed && (
                 <p className="flex items-start gap-2.5 rounded-2xl bg-surface px-4 py-3 text-ink-2 shadow-card">
                   <HandHeart aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />
                   Muitos projetos aceitam voluntários fora do período de seleção. Nos encerrados, abra o processo e fale
@@ -167,7 +169,11 @@ export default async function Home({
               {correction ? <CorrectionNotice params={params} correction={correction} /> : null}
               {items.length === 0 ? (
                 <>
-                  <EmptyResults kind={emptyKind} allHref={vitrineHref(params, { situation: "" })} />
+                  <EmptyResults
+                    kind={emptyKind}
+                    allHref={vitrineHref(params, { situation: "" })}
+                    hasClosed={!!invite}
+                  />
                   {invite}
                 </>
               ) : (

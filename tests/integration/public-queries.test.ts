@@ -616,6 +616,38 @@ describe("detalhes", () => {
     expect(await titles({})).toEqual(["Aberto antigo"]);
   });
 
+  it("todos (D70): arquivado com prazo futuro não conta como encerrado agora; vai para o fim e do convite", async () => {
+    const p = await mkProject({ name: "Ativo" });
+    const arch = await mkProject({ status: "ARCHIVED", name: "Arquivado" });
+    const created = new Date(Date.now() - 2 * D);
+    await mkOpportunity(arch.id, {
+      title: "Do arquivado",
+      deadlineAt: new Date(Date.now() + 20 * D),
+      createdAt: created,
+    });
+    await mkOpportunity(p.id, { title: "Venceu ontem", deadlineAt: new Date(Date.now() - D), createdAt: created });
+    expect(await titles({ situacao: "todos" })).toEqual(["Venceu ontem", "Do arquivado"]);
+    expect(await titles({ situacao: "todos", sort: "deadline" })).toEqual(["Venceu ontem", "Do arquivado"]);
+    expect((await search({})).closedPreview.map((x) => x.name)).toEqual(["Ativo", "Arquivado"]);
+  });
+
+  it("todos por prazo (D70): encerrado sem prazo (comunicado antigo) pelo dia em que encerrou", async () => {
+    const p = await mkProject();
+    await mkOpportunity(p.id, {
+      title: "Comunicado antigo",
+      deadlineAt: null,
+      status: "CLOSED",
+      closedAt: new Date(Date.now() - 5 * D),
+    });
+    await mkOpportunity(p.id, { title: "Venceu ontem", deadlineAt: new Date(Date.now() - D) });
+    await mkOpportunity(p.id, { title: "Aberto", deadlineAt: new Date(Date.now() + 3 * D) });
+    expect(await titles({ situacao: "todos", sort: "deadline" })).toEqual([
+      "Aberto",
+      "Venceu ontem",
+      "Comunicado antigo",
+    ]);
+  });
+
   it("closedPreview (D70): até 4 projetos com encerrados, do encerramento mais recente; vazio em todos", async () => {
     const names = ["A", "B", "C", "D", "E"];
     for (const [i, name] of names.entries()) {

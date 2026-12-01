@@ -86,6 +86,16 @@ test("explorar todos (D70): sem aberto com o filtro, o estado vazio convida aos 
   expect(await titles(page)).toEqual(["Laboratório aberto", "Extensão encerrada"]);
 });
 
+test("explorar todos (D70) sem nenhum encerrado: título e aviso não falam de anteriores", async ({ page }) => {
+  await insertProcess({ title: "Aberto um" });
+  await insertProcess({ title: "Aberto dois" });
+  await page.goto("/?situacao=todos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 processos encontrados");
+  await expect(page.getByText("Nos encerrados, abra o processo")).toHaveCount(0);
+  await page.goto("/?situacao=todos&q=zzzzzz");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("0 processos encontrados");
+});
+
 test("ordenação por prazo", async ({ page }) => {
   await insertProcess({ title: "Prazo longe", deadlineAt: daysFromNow(30) });
   await insertProcess({ title: "Prazo perto", deadlineAt: daysFromNow(3) });

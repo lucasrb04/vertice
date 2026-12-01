@@ -355,20 +355,30 @@ async function countSituations(where: SQL, now: Date, searching: boolean): Promi
   return row ?? { open: 0, closing: 0, soon: 0, closed: 0, closedProjects: 0 };
 }
 
-/** Dia em que o encerrado encerrou: o fechamento antecipado ou o prazo. */
-const closedKey = sql`coalesce(${opportunities.closedAt}, ${opportunities.deadlineAt})`;
+/**
+ * Quando o encerrado encerrou, como `closedOnDate`: o fechamento ou o prazo vencido. Nulo para o que só saiu da lista
+ * porque o projeto foi arquivado com prazo futuro (ou sem prazo): esses vão para o fim, com `nulls last`.
+ */
+function closedKey(now: Date): SQL {
+  return sql`coalesce(${opportunities.closedAt}, case when ${opportunities.deadlineAt} <= ${now.toISOString()}::timestamptz then ${opportunities.deadlineAt} end)`;
+}
 
-export type ClosedPreviewProject = { name: string; acronym: string | null; category: ProjectCategory };
+/** Encerrados do encerramento mais recente; abertos empatam (a ordem deles vem do que segue). */
+function closedFirstRecent(now: Date): SQL {
+  return sql`case when ${openOpportunitySql(now)} then null else ${closedKey(now)} end desc nulls last`;
+}
+
+export type ClosedPreviewProject = { id: string; name: string; acronym: string | null; category: ProjectCategory };
 
 /** Até 4 projetos com encerrado que combina com a busca, do encerramento mais recente: os quadrados do convite. */
 async function closedPreview(where: SQL, now: Date, searching: boolean): Promise<ClosedPreviewProject[]> {
   const q = db
-    .select({ name: projects.name, acronym: projects.acronym, category: projects.category })
+    .select({ id: projects.id, name: projects.name, acronym: projects.acronym, category: projects.category })
     .from(opportunities)
     .innerJoin(projects, eq(projects.id, opportunities.projectId))
     .where(and(where, sql`not (${openOpportunitySql(now)})`))
     .groupBy(projects.id)
-    .orderBy(sql`max(${closedKey}) desc nulls last`, asc(projects.id))
+    .orderBy(sql`max(${closedKey(now)}) desc nulls last`, asc(projects.id))
     .limit(4)
     .$dynamic();
   return searching ? q.leftJoin(searchDocuments, eq(searchDocuments.opportunityId, opportunities.id)) : q;
@@ -473,7 +483,7 @@ export async function searchOpportunities(
         // Abertos pelo prazo (contínuos, sem prazo, no fim deles); depois os encerrados.
         openRank,
         sql`case when ${openOpportunitySql(now)} then ${opportunities.deadlineAt} end asc nulls last`,
-        desc(opportunities.deadlineAt),
+        closedFirstRecent(now),
         asc(opportunities.id),
       ];
       break;
@@ -486,12 +496,21 @@ export async function searchOpportunities(
     default:
       // Em "Explorar todos", os encerrados (depois dos abertos) vão do que encerrou há menos tempo ao mais antigo:
       // a data de cadastro é a mesma em todos os importados.
-      order = [sql`case when ${openOpportunitySql(now)} then null else ${closedKey} end desc nulls last`, ...recent];
+      order = [closedFirstRecent(now), ...recent];
   }
 
   let items: PublicCard[] = [];
   if (total && sort === "match") {
-    const pageIds = await matchPageIds({ where, searching: !!search, openRank, recent, page, now, student: student! });
+    // Encerrados (só em "Explorar todos") empatam no score: vão do encerramento mais recente (D70).
+    const pageIds = await matchPageIds({
+      where,
+      searching: !!search,
+      openRank,
+      recent: [closedFirstRecent(now), ...recent],
+      page,
+      now,
+      student: student!,
+    });
     const cards = await fetchCards({
       where: and(where, inArray(opportunities.id, pageIds))!,
       orderBy: [asc(opportunities.id)],
